@@ -106,7 +106,11 @@
     deleteAllArmedUntil: 0, pendingDelete: new Map()
   };
 
+  const KEYS = { current: 'iro-current-id', prefs: 'iro-prefs', migrated: 'iro-storage-migrated-v1' };
+  const LEGACY_KEYS = { current: 'scribble-spark-current-id', prefs: 'scribble-spark-prefs' };
+
   async function initialize() {
+    migrateStorage();
     loadPreferences();
     renderPalettes();
     renderColors();
@@ -125,9 +129,85 @@
     const restored = await restoreStartupArtwork();
     if (!restored) pushHistory(0);
 
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
-    }
+    registerServiceWorker();
+    bindBackup();
+    hideSplash();
+  }
+
+  // ---- Iro additions -------------------------------------------------
+  function hideSplash() {
+    const splash = document.getElementById('splash'); if (!splash) return;
+    const wait = Math.max(0, 650 - performance.now());
+    setTimeout(() => { splash.classList.add('is-done'); setTimeout(() => splash.remove(), 450); }, wait);
+  }
+
+  // Scribble Spark stored small values under scribble-spark-* keys. Copy them to
+  // Iro's keys once and leave the originals in place so an older build still works.
+  // Artwork stays in the 'scribble-spark-v4' IndexedDB database on purpose:
+  // renaming it would mean copying every picture, with no benefit to anyone.
+  function migrateStorage() {
+    try {
+      if (localStorage.getItem(KEYS.migrated) === '1') return;
+      [[LEGACY_KEYS.current, KEYS.current], [LEGACY_KEYS.prefs, KEYS.prefs]].forEach(([from, to]) => {
+        const value = localStorage.getItem(from);
+        if (value !== null && localStorage.getItem(to) === null) localStorage.setItem(to, value);
+      });
+      localStorage.setItem(KEYS.migrated, '1');
+    } catch (_) {}
+  }
+
+  function registerServiceWorker() {
+    if (!('serviceWorker' in navigator)) return;
+    const hadController = !!navigator.serviceWorker.controller;
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      // A new version took over: reload once so old Scribble Spark screens never linger.
+      if (!hadController || reloaded) return;
+      reloaded = true; saveCurrentArtwork(false).finally(() => location.reload());
+    });
+    const register = () => navigator.serviceWorker.register('./sw.js').then(reg => reg.update()).catch(() => {});
+    if (document.readyState === 'complete') register(); else window.addEventListener('load', register, { once: true });
+  }
+
+  function bindBackup() {
+    document.getElementById('exportBackupButton')?.addEventListener('click', exportBackup);
+    document.getElementById('importBackupInput')?.addEventListener('change', importBackup);
+  }
+
+  async function exportBackup() {
+    await saveCurrentArtwork(false);
+    const artworks = await getArtworks();
+    let prefs = {}; try { prefs = JSON.parse(localStorage.getItem(KEYS.prefs) || '{}'); } catch (_) {}
+    const backup = { app: 'iro', format: 1, exportedAt: new Date().toISOString(), prefs, artworks };
+    const blob = new Blob([JSON.stringify(backup)], { type: 'application/json' });
+    const name = `iro-backup-${new Date().toISOString().slice(0,10)}.json`;
+    const file = new File([blob], name, { type: 'application/json' });
+    try {
+      if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: 'Iro backup' });
+      else { const url = URL.createObjectURL(blob), link = document.createElement('a'); link.href = url; link.download = name; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1500); }
+      showToast('💾✨'); playSound('save');
+    } catch (_) {}
+  }
+
+  async function importBackup(event) {
+    const input = event.currentTarget, file = input.files?.[0]; input.value = '';
+    if (!file || !state.db) return;
+    try {
+      const data = JSON.parse(await file.text());
+      const list = Array.isArray(data?.artworks) ? data.artworks : [];
+      let added = 0;
+      for (const item of list) {
+        if (!item || typeof item.id !== 'string' || typeof item.drawingData !== 'string' || !item.drawingData.startsWith('data:image/')) continue;
+        if (typeof item.previewData !== 'string' || !item.previewData.startsWith('data:image/')) item.previewData = item.drawingData;
+        const existing = await dbGet(item.id).catch(() => null);
+        if (existing && (existing.updatedAt || 0) >= (item.updatedAt || 0)) continue;
+        await dbPut({ id: item.id, createdAt: item.createdAt || Date.now(), updatedAt: item.updatedAt || Date.now(), backgroundId: typeof item.backgroundId === 'string' ? item.backgroundId : 'paper', drawingData: item.drawingData, previewData: item.previewData, actions: Array.isArray(item.actions) ? item.actions : [] });
+        added++;
+      }
+      if (data?.prefs && typeof data.prefs === 'object' && localStorage.getItem(KEYS.prefs) === null) localStorage.setItem(KEYS.prefs, JSON.stringify(data.prefs));
+      await renderParentPanel(); await renderGallery();
+      showToast(added ? `📥 ${added} 🖼️` : '📥 ✓'); playSound('magic'); haptic(18);
+    } catch (_) { showToast('📥 ✕'); }
   }
 
   function bindUI() {
@@ -180,10 +260,16 @@
         document.querySelectorAll('.screen-panel.is-open').forEach(panel => closePanel(panel.id));
       }
     });
-    window.addEventListener('resize', () => {
-      clearTimeout(state.resizeTimer);
-      state.resizeTimer = setTimeout(() => resizeCanvases(true), 120);
-    });
+    // Size the canvases from the frame itself, not only the window. On phones the frame
+    // can change size without a window resize (toolbars settling, sheets, standalone
+    // launch), which left the canvases at their old height: half-drawn backgrounds and
+    // a bottom strip that could not be drawn on.
+    const scheduleResize = () => { clearTimeout(state.resizeTimer); state.resizeTimer = setTimeout(() => resizeCanvases(true), 80); };
+    if ('ResizeObserver' in window) { state.frameObserver = new ResizeObserver(scheduleResize); state.frameObserver.observe(frame); }
+    window.addEventListener('resize', scheduleResize);
+    window.visualViewport?.addEventListener('resize', scheduleResize);
+    window.addEventListener('orientationchange', scheduleResize);
+    window.addEventListener('pageshow', scheduleResize);
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') saveCurrentArtwork(false);
     });
@@ -341,6 +427,9 @@
   function resizeCanvases(preserve) {
     const rect = frame.getBoundingClientRect();
     if (rect.width < 1 || rect.height < 1) return;
+    const dprNow = Math.min(window.devicePixelRatio || 1, 3);
+    if (preserve && state.cssW === rect.width && state.cssH === rect.height && state.dpr === dprNow) return;
+    const oldW = state.cssW || rect.width, oldH = state.cssH || rect.height;
     let snapshot = null;
     if (preserve && canvas.width && canvas.height) {
       snapshot = document.createElement('canvas'); snapshot.width = canvas.width; snapshot.height = canvas.height;
@@ -349,13 +438,14 @@
     const dpr = Math.min(window.devicePixelRatio || 1, 3);
     [canvas, backgroundCanvas].forEach(item => {
       item.width = Math.round(rect.width * dpr); item.height = Math.round(rect.height * dpr);
-      item.style.width = `${rect.width}px`; item.style.height = `${rect.height}px`;
+      item.style.width = ''; item.style.height = ''; // CSS keeps both canvases covering the whole frame
     });
+    state.cssW = rect.width; state.cssH = rect.height; state.dpr = dpr;
     ctx.setTransform(dpr,0,0,dpr,0,0); backgroundCtx.setTransform(dpr,0,0,dpr,0,0);
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     renderBackground();
     clearDrawingSurface(rect.width, rect.height);
-    if (snapshot) ctx.drawImage(snapshot,0,0,snapshot.width,snapshot.height,0,0,rect.width,rect.height);
+    if (snapshot) ctx.drawImage(snapshot,0,0,snapshot.width,snapshot.height,0,0,oldW,oldH); // keep the drawing at its own size, never stretched
   }
 
   function renderBackground() {
@@ -642,7 +732,7 @@
     if(state.replaying)return;
     const exportCanvas=createCompositeCanvas();
     const blob=await new Promise(resolve=>exportCanvas.toBlob(resolve,'image/png',1));if(!blob)return;
-    const file=new File([blob],`scribble-spark-${Date.now()}.png`,{type:'image/png'});
+    const file=new File([blob],`iro-${Date.now()}.png`,{type:'image/png'});
     try { if(navigator.canShare?.({files:[file]}))await navigator.share({files:[file],title:'My Drawing'});else{const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=file.name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}showToast('🖼️💖');playSound('save');haptic([20,40,20]);celebrate(24);await saveCurrentArtwork(true); } catch(error){if(error?.name!=='AbortError')showToast('💾');}
   }
   function createCompositeCanvas(maxWidth=0) { const sourceW=canvas.width,sourceH=canvas.height,scale=maxWidth&&sourceW>maxWidth?maxWidth/sourceW:1,out=document.createElement('canvas');out.width=Math.max(1,Math.round(sourceW*scale));out.height=Math.max(1,Math.round(sourceH*scale));const outCtx=out.getContext('2d');outCtx.drawImage(backgroundCanvas,0,0,out.width,out.height);outCtx.drawImage(canvas,0,0,out.width,out.height);return out; }
@@ -651,7 +741,7 @@
   async function saveCurrentArtwork(force=false) {
     if(!state.db)return null;
     const hasContent=canvasHasContent();if(!hasContent&&!state.currentArtworkId&&!force)return null;
-    if(!state.currentArtworkId){state.currentArtworkId=`art-${Date.now()}-${Math.random().toString(36).slice(2,8)}`;localStorage.setItem('scribble-spark-current-id',state.currentArtworkId);}
+    if(!state.currentArtworkId){state.currentArtworkId=`art-${Date.now()}-${Math.random().toString(36).slice(2,8)}`;localStorage.setItem(KEYS.current,state.currentArtworkId);}
     const existing=await dbGet(state.currentArtworkId).catch(()=>null),now=Date.now();
     const item={id:state.currentArtworkId,createdAt:existing?.createdAt||now,updatedAt:now,backgroundId:state.backgroundId,drawingData:canvas.toDataURL('image/png'),previewData:createCompositeCanvas(360).toDataURL('image/jpeg',.84),actions:state.actions.slice(0,state.visibleActionCount)};
     await dbPut(item).catch(()=>{});return item;
@@ -664,8 +754,8 @@
     items.forEach(item=>{const button=document.createElement('button');button.className='gallery-card';button.type='button';button.setAttribute('aria-label','Open picture');button.innerHTML=`<img src="${item.previewData}" alt=""><span class="gallery-card-badge">${item.id===state.currentArtworkId?'✨':'✏️'}</span>`;button.addEventListener('click',()=>loadArtwork(item));galleryGrid.appendChild(button);});
   }
   async function newArtwork(){await saveCurrentArtwork(false);resetDrawingState();closePanel('galleryPanel');showToast('✨🖼️');playSound('magic');haptic(18);}
-  function resetDrawingState(){state.currentArtworkId=null;localStorage.removeItem('scribble-spark-current-id');state.backgroundId='paper';state.actions=[];state.visibleActionCount=0;state.history=[];state.historyIndex=-1;clearDrawingSurface();renderBackground();state.canvasHasDrawing=false;emptyHint.classList.remove('is-hidden');pushHistory(0);renderBackgrounds();savePreferences();}
-  async function loadArtwork(item){await saveCurrentArtwork(false);state.currentArtworkId=item.id;localStorage.setItem('scribble-spark-current-id',item.id);state.backgroundId=item.backgroundId||'paper';state.actions=Array.isArray(item.actions)?item.actions:[];state.visibleActionCount=state.actions.length;renderBackground();renderBackgrounds();await restoreSnapshot(item.drawingData);state.canvasHasDrawing=canvasHasContent();emptyHint.classList.toggle('is-hidden',state.canvasHasDrawing);state.history=[];state.historyIndex=-1;pushHistory(state.visibleActionCount);closePanel('galleryPanel');showToast('🖼️✨');playSound('magic');haptic(15);}
+  function resetDrawingState(){state.currentArtworkId=null;localStorage.removeItem(KEYS.current);state.backgroundId='paper';state.actions=[];state.visibleActionCount=0;state.history=[];state.historyIndex=-1;clearDrawingSurface();renderBackground();state.canvasHasDrawing=false;emptyHint.classList.remove('is-hidden');pushHistory(0);renderBackgrounds();savePreferences();}
+  async function loadArtwork(item){await saveCurrentArtwork(false);state.currentArtworkId=item.id;localStorage.setItem(KEYS.current,item.id);state.backgroundId=item.backgroundId||'paper';state.actions=Array.isArray(item.actions)?item.actions:[];state.visibleActionCount=state.actions.length;renderBackground();renderBackgrounds();await restoreSnapshot(item.drawingData);state.canvasHasDrawing=canvasHasContent();emptyHint.classList.toggle('is-hidden',state.canvasHasDrawing);state.history=[];state.historyIndex=-1;pushHistory(state.visibleActionCount);closePanel('galleryPanel');showToast('🖼️✨');playSound('magic');haptic(15);}
 
   async function renderParentPanel(){const items=await getArtworks();artworkCount.textContent=String(items.length);parentArtworkGrid.innerHTML='';items.forEach(item=>{const card=document.createElement('div');card.className='parent-art-card';card.innerHTML=`<img src="${item.previewData}" alt=""><button class="parent-delete-button" type="button" aria-label="Delete picture">🗑️</button>`;const button=card.querySelector('button');button.addEventListener('click',()=>deleteArtworkWithConfirm(item.id,button));parentArtworkGrid.appendChild(card);});}
   async function deleteArtworkWithConfirm(id,button){const expiry=state.pendingDelete.get(id)||0;if(Date.now()<expiry){await dbDelete(id);state.pendingDelete.delete(id);if(state.currentArtworkId===id)resetDrawingState();await renderParentPanel();await renderGallery();playSound('clear');haptic(20);return;}state.pendingDelete.set(id,Date.now()+2500);button.textContent='✅';setTimeout(()=>{if(state.pendingDelete.get(id)&&Date.now()>=state.pendingDelete.get(id)){state.pendingDelete.delete(id);button.textContent='🗑️';}},2600);}
@@ -676,8 +766,8 @@
 
   function toggleSetting(name){state.settings[name]=!state.settings[name];updateSettingsUI();savePreferences();if(name==='sound'&&state.settings.sound)playSound('magic');if(name==='haptics'&&state.settings.haptics)haptic(20);}
   function updateSettingsUI(){soundToggle.setAttribute('aria-pressed',String(state.settings.sound));hapticsToggle.setAttribute('aria-pressed',String(state.settings.haptics));}
-  function loadPreferences(){try{const saved=JSON.parse(localStorage.getItem('scribble-spark-prefs')||'{}');if(saved.backgroundId)state.backgroundId=saved.backgroundId;if(saved.symmetry)state.symmetry=saved.symmetry;if(typeof saved.sound==='boolean')state.settings.sound=saved.sound;if(typeof saved.haptics==='boolean')state.settings.haptics=saved.haptics;}catch(_){}}
-  function savePreferences(){try{localStorage.setItem('scribble-spark-prefs',JSON.stringify({backgroundId:state.backgroundId,symmetry:state.symmetry,sound:state.settings.sound,haptics:state.settings.haptics}));}catch(_){}}
+  function loadPreferences(){try{const saved=JSON.parse(localStorage.getItem(KEYS.prefs)||'{}');if(saved.backgroundId)state.backgroundId=saved.backgroundId;if(saved.symmetry)state.symmetry=saved.symmetry;if(typeof saved.sound==='boolean')state.settings.sound=saved.sound;if(typeof saved.haptics==='boolean')state.settings.haptics=saved.haptics;}catch(_){}}
+  function savePreferences(){try{localStorage.setItem(KEYS.prefs,JSON.stringify({backgroundId:state.backgroundId,symmetry:state.symmetry,sound:state.settings.sound,haptics:state.settings.haptics}));}catch(_){}}
 
   function openDatabase(){return new Promise((resolve,reject)=>{const request=indexedDB.open('scribble-spark-v4',1);request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains('artworks')){const store=db.createObjectStore('artworks',{keyPath:'id'});store.createIndex('updatedAt','updatedAt');}};request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});}
   function dbTransaction(mode='readonly'){return state.db.transaction('artworks',mode).objectStore('artworks');}
@@ -689,7 +779,7 @@
   async function getArtworks(){if(!state.db)return[];const items=await dbGetAll().catch(()=>[]);return items.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));}
 
   async function restoreStartupArtwork(){
-    if(state.db){const id=localStorage.getItem('scribble-spark-current-id');if(id){const item=await dbGet(id).catch(()=>null);if(item){await loadArtworkAtStartup(item);return true;}}}
+    if(state.db){const id=localStorage.getItem(KEYS.current);if(id){const item=await dbGet(id).catch(()=>null);if(item){await loadArtworkAtStartup(item);return true;}}}
     let legacy='';try{legacy=localStorage.getItem('scribble-spark-autosave')||'';}catch(_){}
     if(legacy){if(legacy.trim().startsWith('{')){try{legacy=JSON.parse(legacy).drawing||'';}catch(_){legacy='';}}if(legacy.startsWith('data:image/')){await restoreSnapshot(legacy);state.canvasHasDrawing=canvasHasContent();emptyHint.classList.toggle('is-hidden',state.canvasHasDrawing);pushHistory(0);queueArtworkSave();return true;}}
     return false;

@@ -3,17 +3,20 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
-  <meta name="theme-color" content="#ff77b7" />
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="description" content="Iro (いろ) — a little world of color. A private, offline drawing studio for kids." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="Scribble Spark" />
+  <meta name="apple-mobile-web-app-title" content="Iro" />
   <meta name="format-detection" content="telephone=no" />
-  <title>Scribble Spark</title>
+  <title>Iro</title>
+  <link rel="icon" type="image/png" href="icons/favicon-32.png" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <div id="splash" class="splash" aria-hidden="true"><img src="icons/mascot.png" alt="" width="180" height="161" /><strong>Iro</strong><span>いろ · A little world of color</span></div>
   <div id="app" class="app-shell">
     <header class="topbar" aria-label="Color controls">
       <button id="paletteButton" class="round-button palette-button" aria-label="Choose a color palette" title="Color palettes">
@@ -147,6 +150,9 @@
       <div class="parent-setting-card"><span class="parent-setting-icon">📳</span><button id="hapticsToggle" class="toggle-button" type="button" aria-pressed="true"><span></span></button></div>
       <div class="parent-stat-card"><span>🖼️</span><strong id="artworkCount">0</strong></div>
       <div id="parentArtworkGrid" class="parent-artwork-grid"></div>
+      <button id="exportBackupButton" class="danger-button backup-button" type="button"><span>💾</span><strong>Save a backup</strong></button>
+      <label class="danger-button backup-button" for="importBackupInput"><span>📥</span><strong>Open a backup</strong></label>
+      <input id="importBackupInput" type="file" accept=".json,application/json" hidden />
       <button id="deleteAllButton" class="danger-button" type="button"><span>🗑️</span><strong>Delete all pictures</strong></button>
       <div class="privacy-card"><span>🛡️</span><p>Pictures stay on this device. No account, ads, chat, or uploads.</p></div>
     </div>

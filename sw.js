@@ -1,4 +1,4 @@
-const CACHE = 'scribble-spark-v4-magic-gallery-1';
+const CACHE = 'iro-v5-1';
 const ASSETS = [
   './',
   './index.html',
@@ -7,11 +7,14 @@ const ASSETS = [
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './icons/apple-touch-icon.png'
+  './icons/apple-touch-icon.png',
+  './icons/icon-maskable-512.png',
+  './icons/favicon-32.png',
+  './icons/mascot.png'
 ];
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)));
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS.map(url => new Request(url, { cache: 'reload' })))));
   self.skipWaiting();
 });
 
