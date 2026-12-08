@@ -1,0 +1,723 @@
+(() => {
+  'use strict';
+
+  const canvas = document.getElementById('drawingCanvas');
+  const ctx = canvas.getContext('2d', { alpha: true, desynchronized: true, willReadFrequently: true });
+  const backgroundCanvas = document.getElementById('backgroundCanvas');
+  const backgroundCtx = backgroundCanvas.getContext('2d', { alpha: false });
+  const frame = document.getElementById('canvasFrame');
+  const emptyHint = document.getElementById('emptyHint');
+  const swatchesEl = document.getElementById('swatches');
+  const paletteGrid = document.getElementById('paletteGrid');
+  const colorGrid = document.getElementById('colorGrid');
+  const stampGrid = document.getElementById('stampGrid');
+  const backgroundGrid = document.getElementById('backgroundGrid');
+  const symmetryGrid = document.getElementById('symmetryGrid');
+  const sheetBackdrop = document.getElementById('sheetBackdrop');
+  const undoButton = document.getElementById('undoButton');
+  const redoButton = document.getElementById('redoButton');
+  const symmetryButton = document.getElementById('symmetryButton');
+  const symmetryButtonIcon = document.getElementById('symmetryButtonIcon');
+  const replayBadge = document.getElementById('replayBadge');
+  const toast = document.getElementById('toast');
+  const brushBubble = document.getElementById('brushBubble');
+  const celebrationLayer = document.getElementById('celebrationLayer');
+  const galleryGrid = document.getElementById('galleryGrid');
+  const parentArtworkGrid = document.getElementById('parentArtworkGrid');
+  const artworkCount = document.getElementById('artworkCount');
+  const soundToggle = document.getElementById('soundToggle');
+  const hapticsToggle = document.getElementById('hapticsToggle');
+  const parentHoldButton = document.getElementById('parentHoldButton');
+
+  const palettes = [
+    { icon: '🌈', colors: ['#ff3b6b','#ff8a32','#ffd43b','#45d483','#30b7ff','#6e62ff','#bb58e8','#ff70b7'] },
+    { icon: '🍭', colors: ['#ff5dac','#ff9dcf','#ffbc5b','#ffe56d','#8ce9d6','#74d6ff','#9e8cff','#d781ff'] },
+    { icon: '🌊', colors: ['#082b59','#0f5fa6','#168aad','#34a0a4','#52b69a','#76c893','#99d98c','#d9ed92'] },
+    { icon: '🌸', colors: ['#6d214f','#b33771','#d980a5','#f8a5c2','#f6e58d','#e77f67','#cf6a87','#786fa6'] },
+    { icon: '🌿', colors: ['#355834','#4f772d','#90a955','#b5c99a','#e9f5db','#ffca3a','#ff924c','#8ac926'] },
+    { icon: '🌙', colors: ['#14152f','#27264f','#4c3f91','#7b68ee','#a886ff','#e2c2ff','#7ad7f0','#f6f2ff'] },
+    { icon: '🍂', colors: ['#5f0f40','#9a031e','#fb8b24','#e36414','#a44a3f','#f2cc8f','#81b29a','#3d405b'] },
+    { icon: '🧁', colors: ['#9d4edd','#c77dff','#e0aaff','#ffafcc','#ffc8dd','#bde0fe','#a2d2ff','#caf0f8'] }
+  ];
+
+  const allColors = [
+    '#000000','#3b3448','#6b7280','#ffffff','#8b5e3c','#c89b76',
+    '#ff1744','#ff477e','#ff70a6','#ff9eb5','#ff6d00','#ff9f1c',
+    '#ffd600','#ffe66d','#c7f464','#79d70f','#00c853','#45d483',
+    '#00b8a9','#00d4c7','#00b0ff','#56c8ff','#0066ff','#3949ff',
+    '#5e35b1','#8e5bff','#bb58e8','#e040fb','#ff00a8','#ff70b7'
+  ];
+
+  const stamps = [
+    '⭐','💖','🌈','🦄','🦋','🌸','🌼','☀️','🌙','☁️',
+    '🍓','🍉','🍦','🧁','🍭','🐶','🐱','🐰','🐼','🦕',
+    '🚀','👑','🎀','🎈','✨','😊','😍','🥳','🫶','💎',
+    '🐝','🐞','🐬','🐢','🍒','🍪','🎵','⚡','🌟','💐',
+    '🪐','🌍','🛸','🐙','🦖','🐸','🦊','🐥','🍩','🍬'
+  ];
+
+  const backgrounds = [
+    { id: 'paper', icon: '⬜', preview: 'linear-gradient(#fff,#fff)' },
+    { id: 'night', icon: '🌙', preview: 'radial-gradient(circle at 70% 20%,#fff7ae 0 8%,transparent 9%),linear-gradient(145deg,#101229,#252557)' },
+    { id: 'sky', icon: '☁️', preview: 'linear-gradient(#83d9ff 0 58%,#b8ee9e 59%)' },
+    { id: 'space', icon: '🪐', preview: 'radial-gradient(circle at 65% 35%,#8c6cff 0 7%,transparent 8%),linear-gradient(145deg,#07091b,#25134a)' },
+    { id: 'ocean', icon: '🐠', preview: 'linear-gradient(#69d9ff,#047ca8)' },
+    { id: 'rainbow', icon: '🌈', preview: 'linear-gradient(135deg,#ffd9e8,#fff2a9,#d8ffe9,#d7edff,#eee0ff)' },
+    { id: 'chalk', icon: '🟩', preview: 'linear-gradient(145deg,#234d45,#163a35)' },
+    { id: 'notebook', icon: '📓', preview: 'repeating-linear-gradient(#fff 0 18px,#bfe0ff 19px 20px)' },
+    { id: 'sunset', icon: '🌅', preview: 'linear-gradient(#ff9fd0,#ffbf7c 58%,#7256b8)' },
+    { id: 'snow', icon: '❄️', preview: 'linear-gradient(#daf4ff 0 62%,#fff 63%)' },
+    { id: 'jungle', icon: '🌿', preview: 'linear-gradient(145deg,#dff5bb,#74c979)' },
+    { id: 'candy', icon: '🍭', preview: 'linear-gradient(135deg,#ffd8ed 25%,#d8f6ff 25% 50%,#fff2b8 50% 75%,#e9dcff 75%)' }
+  ];
+
+  const symmetryModes = [
+    { id: 'none', icon: '✏️', count: 1 },
+    { id: 'mirror', icon: '🦋', count: 2 },
+    { id: 'quad', icon: '✣', count: 4 },
+    { id: 'radial6', icon: '❄️', count: 6 },
+    { id: 'radial8', icon: '🌟', count: 8 },
+    { id: 'radial12', icon: '🌸', count: 12 }
+  ];
+
+  const toolSettings = {
+    pencil: { alpha: .92, width: .62 }, pen: { alpha: 1, width: .78 }, marker: { alpha: .24, width: 2.45 },
+    brush: { alpha: .88, width: 1.45 }, watercolor: { alpha: .18, width: 2.2 }, rainbow: { alpha: 1, width: 1.2 },
+    galaxy: { alpha: 1, width: 1.5 }, neon: { alpha: 1, width: 1.05 }, flower: { alpha: 1, width: 1.2 },
+    heart: { alpha: 1, width: 1.2 }, snow: { alpha: 1, width: 1.1 }, bubble: { alpha: .8, width: 1.2 },
+    confetti: { alpha: 1, width: 1.2 }, firework: { alpha: 1, width: 1.2 }, chalk: { alpha: .72, width: 1.35 },
+    crayon: { alpha: .72, width: 1.35 }, sparkle: { alpha: 1, width: 1 }, spray: { alpha: .38, width: 2 },
+    eraser: { alpha: 1, width: 2.3 }
+  };
+
+  const toolIcons = {
+    pencil:'✏️',pen:'🖊️',marker:'🖍️',brush:'🖌️',watercolor:'💧',rainbow:'🌈',galaxy:'🌌',neon:'⚡',flower:'🌸',
+    heart:'💖',snow:'❄️',bubble:'🫧',confetti:'🎉',firework:'🎆',chalk:'🧊',crayon:'🍭',sparkle:'✨',spray:'💨',fill:'🪣',stamp:'⭐',eraser:'🧼'
+  };
+
+  const state = {
+    tool: 'pencil', color: palettes[0].colors[0], size: 10, paletteIndex: 0, stamp: '⭐',
+    backgroundId: 'paper', symmetry: 'none', drawing: false, pointerId: null, lastPoint: null,
+    rainbowHue: 0, history: [], historyIndex: -1, actions: [], visibleActionCount: 0,
+    currentAction: null, activeRandom: null, isRestoring: false, replaying: false, stopReplay: false,
+    canvasHasDrawing: false, resizeTimer: null, sheetHideTimer: null, saveTimer: null,
+    currentArtworkId: null, db: null, audioContext: null,
+    settings: { sound: true, haptics: true }, parentHoldFrame: 0, parentHoldStarted: 0,
+    deleteAllArmedUntil: 0, pendingDelete: new Map()
+  };
+
+  async function initialize() {
+    loadPreferences();
+    renderPalettes();
+    renderColors();
+    renderStamps();
+    renderSwatches();
+    renderBackgrounds();
+    renderSymmetryModes();
+    bindUI();
+    resizeCanvases(false);
+    updateCurrentColorUI();
+    updateSymmetryUI();
+    updateSettingsUI();
+    updateHistoryButtons();
+
+    try { state.db = await openDatabase(); } catch (_) { state.db = null; }
+    const restored = await restoreStartupArtwork();
+    if (!restored) pushHistory(0);
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+    }
+  }
+
+  function bindUI() {
+    document.getElementById('paletteButton').addEventListener('click', () => openSheet('paletteSheet'));
+    document.getElementById('moreColorsButton').addEventListener('click', () => openSheet('colorSheet'));
+    document.getElementById('backgroundButton').addEventListener('click', () => openSheet('backgroundSheet'));
+    symmetryButton.addEventListener('click', () => openSheet('symmetrySheet'));
+    document.getElementById('clearButton').addEventListener('click', () => openSheet('clearSheet'));
+    document.getElementById('cancelClearButton').addEventListener('click', closeSheets);
+    document.getElementById('confirmClearButton').addEventListener('click', clearCanvas);
+    document.getElementById('saveButton').addEventListener('click', savePicture);
+    document.getElementById('galleryButton').addEventListener('click', openGallery);
+    document.getElementById('replayButton').addEventListener('click', replayDrawing);
+    document.getElementById('stopReplayButton').addEventListener('click', stopReplay);
+    undoButton.addEventListener('click', undo);
+    redoButton.addEventListener('click', redo);
+    sheetBackdrop.addEventListener('click', closeSheets);
+
+    document.querySelectorAll('.sheet-back').forEach(button => button.addEventListener('click', closeSheets));
+    document.querySelectorAll('[data-close-panel]').forEach(button => button.addEventListener('click', () => closePanel(button.dataset.closePanel)));
+    document.getElementById('parentButton').addEventListener('click', () => openSheet('parentGateSheet'));
+    soundToggle.addEventListener('click', () => toggleSetting('sound'));
+    hapticsToggle.addEventListener('click', () => toggleSetting('haptics'));
+    document.getElementById('deleteAllButton').addEventListener('click', deleteAllArtworks);
+
+    parentHoldButton.addEventListener('pointerdown', startParentHold);
+    parentHoldButton.addEventListener('pointerup', cancelParentHold);
+    parentHoldButton.addEventListener('pointercancel', cancelParentHold);
+    parentHoldButton.addEventListener('pointerleave', cancelParentHold);
+
+    document.querySelectorAll('.tool-button').forEach(button => button.addEventListener('click', () => selectTool(button.dataset.tool)));
+    document.querySelectorAll('.size-button').forEach(button => button.addEventListener('click', () => {
+      state.size = Number(button.dataset.size);
+      document.querySelectorAll('.size-button').forEach(item => item.classList.toggle('is-selected', item === button));
+      showToast(sizeEmoji(state.size));
+      playSound('tap');
+      haptic(12);
+    }));
+
+    canvas.addEventListener('pointerdown', onPointerDown);
+    canvas.addEventListener('pointermove', onPointerMove);
+    canvas.addEventListener('pointerup', onPointerUp);
+    canvas.addEventListener('pointercancel', onPointerUp);
+    canvas.addEventListener('pointerleave', hideBrushBubble);
+    canvas.addEventListener('contextmenu', event => event.preventDefault());
+
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        closeSheets();
+        document.querySelectorAll('.screen-panel.is-open').forEach(panel => closePanel(panel.id));
+      }
+    });
+    window.addEventListener('resize', () => {
+      clearTimeout(state.resizeTimer);
+      state.resizeTimer = setTimeout(() => resizeCanvases(true), 120);
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') saveCurrentArtwork(false);
+    });
+  }
+
+  function renderPalettes() {
+    paletteGrid.innerHTML = '';
+    palettes.forEach((palette, index) => {
+      const button = document.createElement('button');
+      button.className = 'palette-card';
+      button.type = 'button';
+      button.setAttribute('aria-label', `Palette ${index + 1}`);
+      button.innerHTML = `<span class="palette-emoji">${palette.icon}</span><span class="palette-preview">${palette.colors.slice(0,6).map(color => `<span style="background:${color}"></span>`).join('')}</span>`;
+      button.classList.toggle('is-selected', index === state.paletteIndex);
+      button.addEventListener('click', () => {
+        state.paletteIndex = index;
+        state.color = palette.colors[0];
+        renderSwatches(); renderPalettes(); renderColors(); updateCurrentColorUI(); closeSheets();
+        showToast(palette.icon); playSound('magic'); haptic(14);
+      });
+      paletteGrid.appendChild(button);
+    });
+  }
+
+  function renderColors() {
+    colorGrid.innerHTML = '';
+    allColors.forEach(color => {
+      const button = document.createElement('button');
+      button.className = 'color-choice'; button.type = 'button'; button.style.background = color;
+      button.setAttribute('aria-label', `Choose ${color}`);
+      button.classList.toggle('is-selected', color.toLowerCase() === state.color.toLowerCase());
+      button.addEventListener('click', () => {
+        state.color = color; renderColors(); renderSwatches(); updateCurrentColorUI(); closeSheets(); playSound('tap'); haptic(10);
+      });
+      colorGrid.appendChild(button);
+    });
+  }
+
+  function renderStamps() {
+    stampGrid.innerHTML = '';
+    stamps.forEach(stamp => {
+      const button = document.createElement('button');
+      button.className = 'stamp-choice'; button.type = 'button'; button.textContent = stamp;
+      button.setAttribute('aria-label', `Choose ${stamp} stamp`);
+      button.classList.toggle('is-selected', stamp === state.stamp);
+      button.addEventListener('click', () => {
+        state.stamp = stamp; selectTool('stamp', false); renderStamps(); closeSheets(); showToast(stamp); playSound('magic'); haptic(15);
+      });
+      stampGrid.appendChild(button);
+    });
+  }
+
+  function renderSwatches() {
+    swatchesEl.innerHTML = '';
+    palettes[state.paletteIndex].colors.forEach(color => {
+      const button = document.createElement('button');
+      button.className = 'swatch'; button.type = 'button'; button.style.background = color;
+      button.setAttribute('aria-label', `Choose ${color}`);
+      button.classList.toggle('is-selected', color.toLowerCase() === state.color.toLowerCase());
+      button.addEventListener('click', () => {
+        state.color = color; renderSwatches(); renderColors(); updateCurrentColorUI(); playSound('tap'); haptic(8);
+      });
+      swatchesEl.appendChild(button);
+    });
+  }
+
+  function renderBackgrounds() {
+    backgroundGrid.innerHTML = '';
+    backgrounds.forEach(background => {
+      const button = document.createElement('button');
+      button.className = 'background-choice'; button.type = 'button';
+      button.innerHTML = `<span style="background:${background.preview}">${background.icon}</span>`;
+      button.setAttribute('aria-label', 'Choose background');
+      button.classList.toggle('is-selected', background.id === state.backgroundId);
+      button.addEventListener('click', () => selectBackground(background.id));
+      backgroundGrid.appendChild(button);
+    });
+  }
+
+  function renderSymmetryModes() {
+    symmetryGrid.innerHTML = '';
+    symmetryModes.forEach(mode => {
+      const button = document.createElement('button');
+      button.className = 'symmetry-choice'; button.type = 'button';
+      button.innerHTML = `<span class="symmetry-art">${mode.icon}</span><span class="symmetry-dots">${Array.from({length: Math.min(mode.count, 8)}, () => '<i></i>').join('')}</span>`;
+      button.setAttribute('aria-label', 'Choose drawing symmetry');
+      button.classList.toggle('is-selected', mode.id === state.symmetry);
+      button.addEventListener('click', () => {
+        state.symmetry = mode.id; renderSymmetryModes(); updateSymmetryUI(); closeSheets();
+        showToast(mode.icon); playSound('magic'); haptic(18); savePreferences();
+      });
+      symmetryGrid.appendChild(button);
+    });
+  }
+
+  function updateCurrentColorUI() {
+    document.documentElement.style.setProperty('--current-color', state.color);
+    document.querySelectorAll('.size-button span').forEach(dot => {
+      if (state.tool === 'rainbow') dot.style.background = 'conic-gradient(#ff3b6b,#ffd43b,#45d483,#30b7ff,#6e62ff,#ff3b6b)';
+      else if (state.tool === 'galaxy') dot.style.background = 'radial-gradient(circle,#fff 0 12%,#7b68ee 18%,#151534 70%)';
+      else dot.style.background = state.tool === 'eraser' ? '#fff' : state.color;
+    });
+  }
+
+  function updateSymmetryUI() {
+    const mode = symmetryModes.find(item => item.id === state.symmetry) || symmetryModes[0];
+    symmetryButtonIcon.textContent = mode.icon;
+    symmetryButton.classList.toggle('is-active', state.symmetry !== 'none');
+  }
+
+  function openSheet(id) {
+    clearTimeout(state.sheetHideTimer);
+    document.querySelectorAll('.bottom-sheet').forEach(sheet => { sheet.classList.remove('is-open'); sheet.setAttribute('aria-hidden','true'); });
+    const sheet = document.getElementById(id);
+    sheetBackdrop.hidden = false;
+    requestAnimationFrame(() => sheet.classList.add('is-open'));
+    sheet.setAttribute('aria-hidden','false');
+  }
+
+  function closeSheets() {
+    document.querySelectorAll('.bottom-sheet').forEach(sheet => { sheet.classList.remove('is-open'); sheet.setAttribute('aria-hidden','true'); });
+    clearTimeout(state.sheetHideTimer);
+    state.sheetHideTimer = setTimeout(() => { sheetBackdrop.hidden = true; }, 220);
+    cancelParentHold();
+  }
+
+  function openPanel(id) {
+    const panel = document.getElementById(id);
+    panel.classList.add('is-open'); panel.setAttribute('aria-hidden','false');
+  }
+
+  function closePanel(id) {
+    const panel = document.getElementById(id);
+    panel.classList.remove('is-open'); panel.setAttribute('aria-hidden','true');
+    if (id === 'galleryPanel') saveCurrentArtwork(false);
+  }
+
+  function selectTool(tool, openPicker = true) {
+    if (state.replaying) return;
+    state.tool = tool;
+    document.querySelectorAll('.tool-button').forEach(button => button.classList.toggle('is-selected', button.dataset.tool === tool));
+    document.querySelector(`[data-tool="${tool}"]`)?.scrollIntoView({ behavior:'smooth', block:'nearest', inline:'center' });
+    updateCurrentColorUI();
+    if (tool === 'stamp' && openPicker) openSheet('stampSheet');
+    else { showToast(toolIcons[tool] || '✨'); playSound(['rainbow','galaxy','flower','firework'].includes(tool) ? 'magic' : 'tap'); haptic(10); }
+  }
+
+  function selectBackground(id) {
+    state.backgroundId = id;
+    renderBackground(); renderBackgrounds(); closeSheets();
+    const background = backgrounds.find(item => item.id === id);
+    showToast(background?.icon || '🌄'); playSound('magic'); haptic(16); savePreferences(); queueArtworkSave();
+  }
+
+  function resizeCanvases(preserve) {
+    const rect = frame.getBoundingClientRect();
+    if (rect.width < 1 || rect.height < 1) return;
+    let snapshot = null;
+    if (preserve && canvas.width && canvas.height) {
+      snapshot = document.createElement('canvas'); snapshot.width = canvas.width; snapshot.height = canvas.height;
+      snapshot.getContext('2d').drawImage(canvas,0,0);
+    }
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    [canvas, backgroundCanvas].forEach(item => {
+      item.width = Math.round(rect.width * dpr); item.height = Math.round(rect.height * dpr);
+      item.style.width = `${rect.width}px`; item.style.height = `${rect.height}px`;
+    });
+    ctx.setTransform(dpr,0,0,dpr,0,0); backgroundCtx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    renderBackground();
+    clearDrawingSurface(rect.width, rect.height);
+    if (snapshot) ctx.drawImage(snapshot,0,0,snapshot.width,snapshot.height,0,0,rect.width,rect.height);
+  }
+
+  function renderBackground() {
+    const rect = frame.getBoundingClientRect();
+    const w = rect.width, h = rect.height;
+    backgroundCtx.save();
+    backgroundCtx.clearRect(0,0,w,h);
+    const id = state.backgroundId;
+    if (id === 'paper') {
+      backgroundCtx.fillStyle = '#fff'; backgroundCtx.fillRect(0,0,w,h);
+    } else if (id === 'night') {
+      const gradient = backgroundCtx.createLinearGradient(0,0,w,h); gradient.addColorStop(0,'#0f1024'); gradient.addColorStop(1,'#29265c');
+      backgroundCtx.fillStyle = gradient; backgroundCtx.fillRect(0,0,w,h); drawStars(backgroundCtx,w,h,34,17);
+      backgroundCtx.fillStyle = '#fff4b8'; backgroundCtx.beginPath(); backgroundCtx.arc(w*.78,h*.18,Math.min(w,h)*.08,0,Math.PI*2); backgroundCtx.fill();
+    } else if (id === 'sky') {
+      const gradient = backgroundCtx.createLinearGradient(0,0,0,h); gradient.addColorStop(0,'#7ed7ff'); gradient.addColorStop(.68,'#e7fbff'); gradient.addColorStop(.69,'#b9ee9d'); gradient.addColorStop(1,'#74ce7c');
+      backgroundCtx.fillStyle = gradient; backgroundCtx.fillRect(0,0,w,h); drawCloud(backgroundCtx,w*.22,h*.18,w*.12); drawCloud(backgroundCtx,w*.7,h*.28,w*.1);
+    } else if (id === 'space') {
+      const gradient = backgroundCtx.createRadialGradient(w*.55,h*.4,10,w*.55,h*.4,Math.max(w,h)); gradient.addColorStop(0,'#3e236b'); gradient.addColorStop(.45,'#17143b'); gradient.addColorStop(1,'#050713');
+      backgroundCtx.fillStyle = gradient; backgroundCtx.fillRect(0,0,w,h); drawStars(backgroundCtx,w,h,70,31); drawPlanet(backgroundCtx,w*.72,h*.26,Math.min(w,h)*.09);
+    } else if (id === 'ocean') {
+      const gradient = backgroundCtx.createLinearGradient(0,0,0,h); gradient.addColorStop(0,'#69d9ff'); gradient.addColorStop(1,'#047ca8'); backgroundCtx.fillStyle = gradient; backgroundCtx.fillRect(0,0,w,h);
+      drawBubbles(backgroundCtx,w,h); backgroundCtx.fillStyle = 'rgba(18,103,72,.55)';
+      for (let x=20;x<w;x+=70) { backgroundCtx.beginPath(); backgroundCtx.moveTo(x,h); backgroundCtx.quadraticCurveTo(x-22,h-80,x+8,h-145); backgroundCtx.quadraticCurveTo(x+34,h-86,x+28,h); backgroundCtx.fill(); }
+    } else if (id === 'rainbow') {
+      const gradient = backgroundCtx.createLinearGradient(0,0,w,h); ['#ffd9e8','#fff2a9','#d8ffe9','#d7edff','#eee0ff'].forEach((c,i,a) => gradient.addColorStop(i/(a.length-1),c)); backgroundCtx.fillStyle = gradient; backgroundCtx.fillRect(0,0,w,h);
+    } else if (id === 'chalk') {
+      backgroundCtx.fillStyle = '#1c443d'; backgroundCtx.fillRect(0,0,w,h); backgroundCtx.globalAlpha = .05; backgroundCtx.fillStyle = '#fff';
+      for (let i=0;i<500;i++) backgroundCtx.fillRect((i*47)%w,(i*83)%h,1,1); backgroundCtx.globalAlpha = 1;
+    } else if (id === 'notebook') {
+      backgroundCtx.fillStyle = '#fffefb'; backgroundCtx.fillRect(0,0,w,h); backgroundCtx.strokeStyle = '#b9ddff'; backgroundCtx.lineWidth = 1;
+      for (let y=28;y<h;y+=28) { backgroundCtx.beginPath(); backgroundCtx.moveTo(0,y); backgroundCtx.lineTo(w,y); backgroundCtx.stroke(); }
+      backgroundCtx.strokeStyle = '#ff9db8'; backgroundCtx.lineWidth = 2; backgroundCtx.beginPath(); backgroundCtx.moveTo(42,0); backgroundCtx.lineTo(42,h); backgroundCtx.stroke();
+    } else if (id === 'sunset') {
+      const gradient = backgroundCtx.createLinearGradient(0,0,0,h); gradient.addColorStop(0,'#ff9fd0'); gradient.addColorStop(.55,'#ffbd77'); gradient.addColorStop(1,'#6551a9'); backgroundCtx.fillStyle = gradient; backgroundCtx.fillRect(0,0,w,h);
+      backgroundCtx.fillStyle = '#ffe79a'; backgroundCtx.beginPath(); backgroundCtx.arc(w*.72,h*.32,Math.min(w,h)*.1,0,Math.PI*2); backgroundCtx.fill();
+      backgroundCtx.fillStyle = 'rgba(58,50,108,.55)'; backgroundCtx.beginPath(); backgroundCtx.moveTo(0,h); backgroundCtx.lineTo(w*.28,h*.58); backgroundCtx.lineTo(w*.5,h); backgroundCtx.lineTo(w*.72,h*.62); backgroundCtx.lineTo(w,h); backgroundCtx.fill();
+    } else if (id === 'snow') {
+      const gradient = backgroundCtx.createLinearGradient(0,0,0,h); gradient.addColorStop(0,'#d9f4ff'); gradient.addColorStop(.67,'#f5fdff'); gradient.addColorStop(.68,'#fff'); backgroundCtx.fillStyle = gradient; backgroundCtx.fillRect(0,0,w,h);
+      backgroundCtx.fillStyle = 'rgba(255,255,255,.9)'; for (let i=0;i<40;i++) { const x=(i*71)%w, y=(i*113)%(h*.68); backgroundCtx.beginPath(); backgroundCtx.arc(x,y,2+(i%4),0,Math.PI*2); backgroundCtx.fill(); }
+    } else if (id === 'jungle') {
+      const gradient = backgroundCtx.createLinearGradient(0,0,0,h); gradient.addColorStop(0,'#dff6c2'); gradient.addColorStop(1,'#69bd72'); backgroundCtx.fillStyle = gradient; backgroundCtx.fillRect(0,0,w,h);
+      backgroundCtx.fillStyle = 'rgba(29,111,61,.28)'; for (let i=0;i<16;i++) drawLeaf(backgroundCtx,(i*79)%w,20+(i%4)*70,20+(i%3)*6,i%2?-.7:.7);
+    } else if (id === 'candy') {
+      const gradient = backgroundCtx.createLinearGradient(0,0,w,h); gradient.addColorStop(0,'#ffd8ed'); gradient.addColorStop(.33,'#d8f6ff'); gradient.addColorStop(.66,'#fff2b8'); gradient.addColorStop(1,'#e9dcff'); backgroundCtx.fillStyle = gradient; backgroundCtx.fillRect(0,0,w,h);
+      backgroundCtx.globalAlpha = .2; ['#ff5dac','#56c8ff','#ffd43b','#9b72ff'].forEach((color,index) => { backgroundCtx.fillStyle = color; for (let i=0;i<7;i++) { backgroundCtx.beginPath(); backgroundCtx.arc((i*127+index*43)%w,(i*83+index*79)%h,12+(i%3)*6,0,Math.PI*2); backgroundCtx.fill(); } }); backgroundCtx.globalAlpha = 1;
+    }
+    backgroundCtx.restore();
+  }
+
+  function drawStars(target,w,h,count,seed) {
+    const rng = mulberry32(seed);
+    target.save(); target.fillStyle = '#fff';
+    for (let i=0;i<count;i++) { const x=rng()*w,y=rng()*h,r=.7+rng()*2.3; target.globalAlpha=.35+rng()*.65; target.beginPath(); target.arc(x,y,r,0,Math.PI*2); target.fill(); }
+    target.restore();
+  }
+  function drawCloud(target,x,y,s) { target.save(); target.fillStyle='rgba(255,255,255,.78)'; [[0,0,.48],[.44,-.18,.6],[.9,0,.42],[.45,.15,.62]].forEach(([dx,dy,r])=>{target.beginPath();target.arc(x+dx*s,y+dy*s,r*s,0,Math.PI*2);target.fill();}); target.restore(); }
+  function drawPlanet(target,x,y,r) { target.save(); const g=target.createRadialGradient(x-r*.3,y-r*.3,2,x,y,r); g.addColorStop(0,'#ffe9a6');g.addColorStop(.55,'#ff8dc0');g.addColorStop(1,'#8f62de');target.fillStyle=g;target.beginPath();target.arc(x,y,r,0,Math.PI*2);target.fill();target.strokeStyle='rgba(255,255,255,.75)';target.lineWidth=Math.max(2,r*.12);target.beginPath();target.ellipse(x,y,r*1.55,r*.42,-.25,0,Math.PI*2);target.stroke();target.restore(); }
+  function drawBubbles(target,w,h) { target.save();target.strokeStyle='rgba(255,255,255,.45)';target.lineWidth=2;for(let i=0;i<25;i++){const x=(i*97)%w,y=(i*137)%h,r=5+(i%5)*3;target.beginPath();target.arc(x,y,r,0,Math.PI*2);target.stroke();}target.restore(); }
+  function drawLeaf(target,x,y,s,rotation) { target.save();target.translate(x,y);target.rotate(rotation);target.beginPath();target.ellipse(0,0,s*.45,s,0,0,Math.PI*2);target.fill();target.restore(); }
+
+  function pointFromEvent(event) {
+    const rect = canvas.getBoundingClientRect();
+    const rawPressure = typeof event.pressure === 'number' ? event.pressure : 0;
+    return { x: clamp(event.clientX-rect.left,0,rect.width), y: clamp(event.clientY-rect.top,0,rect.height), pressure: rawPressure>0&&rawPressure<1?rawPressure:.55, time: performance.now() };
+  }
+  function normalizePoint(point) { const rect=canvas.getBoundingClientRect(); return { x: point.x/rect.width, y: point.y/rect.height, pressure: point.pressure }; }
+  function denormalizePoint(point,index=0) { const rect=canvas.getBoundingClientRect(); return { x: point.x*rect.width, y: point.y*rect.height, pressure: point.pressure ?? .55, time:index*16 }; }
+
+  function onPointerDown(event) {
+    if (state.replaying) return;
+    event.preventDefault(); ensureAudio(); canvas.setPointerCapture?.(event.pointerId);
+    branchActionsIfNeeded();
+    state.pointerId=event.pointerId; state.drawing=true;
+    const point=pointFromEvent(event); state.lastPoint=point; emptyHint.classList.add('is-hidden'); showBrushBubble(event.clientX,event.clientY,point.pressure);
+    const seed=(Date.now()^(Math.random()*0xffffffff))>>>0;
+    state.currentAction={ type: state.tool==='fill'?'fill':state.tool==='stamp'?'stamp':'stroke', tool:state.tool,color:state.color,size:state.size,symmetry:state.symmetry,stamp:state.stamp,seed,hueStart:state.rainbowHue,points:[normalizePoint(point)] };
+    state.activeRandom=mulberry32(seed);
+
+    if (state.tool==='fill') { drawFill(point); finishAction(); return; }
+    if (state.tool==='stamp') { drawStamp(point); finishAction(); return; }
+    drawDot(point);
+  }
+
+  function onPointerMove(event) {
+    if (!state.drawing||event.pointerId!==state.pointerId||state.replaying) return;
+    event.preventDefault();
+    const events=typeof event.getCoalescedEvents==='function'?event.getCoalescedEvents():[event];
+    for (const subEvent of events) {
+      const point=pointFromEvent(subEvent); if (distance(state.lastPoint,point)<.35) continue;
+      drawSegment(state.lastPoint,point); state.lastPoint=point; state.currentAction?.points.push(normalizePoint(point));
+    }
+    showBrushBubble(event.clientX,event.clientY,state.lastPoint.pressure);
+  }
+
+  function onPointerUp(event) {
+    if (!state.drawing||event.pointerId!==state.pointerId) return;
+    event.preventDefault(); state.drawing=false; state.pointerId=null; hideBrushBubble(); finishAction();
+  }
+
+  function transformPoint(point, transform) {
+    const rect=canvas.getBoundingClientRect(),cx=rect.width/2,cy=rect.height/2;
+    if (transform.type==='identity') return {...point};
+    if (transform.type==='mirrorX') return {...point,x:rect.width-point.x};
+    if (transform.type==='mirrorY') return {...point,y:rect.height-point.y};
+    if (transform.type==='mirrorXY') return {...point,x:rect.width-point.x,y:rect.height-point.y};
+    const angle=transform.angle||0,dx=point.x-cx,dy=point.y-cy,cos=Math.cos(angle),sin=Math.sin(angle);
+    return {...point,x:cx+dx*cos-dy*sin,y:cy+dx*sin+dy*cos};
+  }
+
+  function getTransforms(mode=state.symmetry) {
+    if (mode==='mirror') return [{type:'identity'},{type:'mirrorX'}];
+    if (mode==='quad') return [{type:'identity'},{type:'mirrorX'},{type:'mirrorY'},{type:'mirrorXY'}];
+    const match=/radial(\d+)/.exec(mode);
+    if (match) { const count=Number(match[1]); return Array.from({length:count},(_,i)=>({type:'rotate',angle:i*Math.PI*2/count})); }
+    return [{type:'identity'}];
+  }
+
+  function drawDot(point) {
+    const hue=state.rainbowHue;
+    for (const transform of getTransforms()) drawDotAt(transformPoint(point,transform),hue);
+    if (state.tool==='rainbow'||state.tool==='galaxy') state.rainbowHue=(state.rainbowHue+12)%360;
+  }
+
+  function drawSegment(from,to) {
+    const hue=state.rainbowHue,transforms=getTransforms();
+    for (const transform of transforms) drawSegmentAt(transformPoint(from,transform),transformPoint(to,transform),hue);
+    if (state.tool==='rainbow'||state.tool==='galaxy') state.rainbowHue=(state.rainbowHue+Math.max(4,distance(from,to)*.9))%360;
+  }
+
+  function drawFill(point) { for (const transform of getTransforms()) { const p=transformPoint(point,transform); floodFill(p.x,p.y,state.color); } }
+  function drawStamp(point) { for (const transform of getTransforms()) { const p=transformPoint(point,transform); drawStampAt(p.x,p.y); } }
+
+  function drawDotAt(point,hue) {
+    const size=effectiveWidth(point.pressure);
+    switch(state.tool) {
+      case 'watercolor': watercolorAt(point,size); return;
+      case 'rainbow': rainbowDotAt(point,size,hue); return;
+      case 'galaxy': galaxyAt(point,size,hue); return;
+      case 'neon': neonDotAt(point,size); return;
+      case 'flower': flowerAt(point,size); return;
+      case 'heart': heartAt(point,size); return;
+      case 'snow': snowAt(point,size); return;
+      case 'bubble': bubbleAt(point,size); return;
+      case 'confetti': confettiAt(point,size); return;
+      case 'firework': fireworkAt(point,size); return;
+      case 'chalk': chalkAt(point,size); return;
+      case 'crayon': crayonAt(point,size); return;
+      case 'sparkle': sparkleAt(point,size); return;
+      case 'spray': sprayAt(point,size); return;
+      default: drawBasicDot(point,size);
+    }
+  }
+
+  function drawSegmentAt(from,to,hue) {
+    const speed=distance(from,to)/Math.max(1,to.time-from.time),pressure=pressureWithVelocity(to.pressure,speed),size=effectiveWidth(pressure);
+    switch(state.tool) {
+      case 'watercolor': watercolorSegment(from,to,size); return;
+      case 'rainbow': rainbowSegment(from,to,size,hue); return;
+      case 'galaxy': galaxySegment(from,to,size,hue); return;
+      case 'neon': neonSegment(from,to,size); return;
+      case 'flower': interpolate(from,to,Math.max(12,size*1.25),p=>flowerAt({...p,pressure},size)); return;
+      case 'heart': interpolate(from,to,Math.max(11,size*1.1),p=>heartAt({...p,pressure},size)); return;
+      case 'snow': interpolate(from,to,Math.max(13,size*1.3),p=>snowAt({...p,pressure},size)); return;
+      case 'bubble': interpolate(from,to,Math.max(8,size*.9),p=>bubbleAt({...p,pressure},size)); return;
+      case 'confetti': interpolate(from,to,Math.max(6,size*.72),p=>confettiAt({...p,pressure},size)); return;
+      case 'firework': interpolate(from,to,Math.max(20,size*2),p=>fireworkAt({...p,pressure},size)); return;
+      case 'chalk': chalkSegment(from,to,size); return;
+      case 'crayon': interpolate(from,to,Math.max(1.5,size/8),p=>crayonAt({...p,pressure},size)); return;
+      case 'sparkle': interpolate(from,to,Math.max(6,size*.7),p=>sparkleAt({...p,pressure},size)); return;
+      case 'spray': interpolate(from,to,Math.max(2,size/4),p=>sprayAt({...p,pressure},size)); return;
+      default: drawBasicSegment(from,to,pressure);
+    }
+  }
+
+  function drawBasicDot(point,size) {
+    ctx.save(); ctx.globalAlpha=alphaForTool(point.pressure);
+    if (state.tool==='eraser') { ctx.globalCompositeOperation='destination-out'; ctx.fillStyle='#000'; }
+    else ctx.fillStyle=state.color;
+    ctx.beginPath(); ctx.arc(point.x,point.y,Math.max(1,size/2),0,Math.PI*2); ctx.fill(); ctx.restore();
+  }
+  function drawBasicSegment(from,to,pressure) {
+    ctx.save(); ctx.globalAlpha=alphaForTool(pressure);
+    if (state.tool==='eraser') { ctx.globalCompositeOperation='destination-out'; ctx.strokeStyle='#000'; }
+    else ctx.strokeStyle=state.color;
+    ctx.lineWidth=effectiveWidth(pressure); ctx.lineCap=state.tool==='marker'?'butt':'round'; ctx.lineJoin='round'; drawSmoothLine(from,to); ctx.restore();
+  }
+  function alphaForTool(pressure) { if(state.tool==='pencil')return .72+pressure*.22;if(state.tool==='marker')return .16+pressure*.16;if(state.tool==='brush')return .72+pressure*.25;return toolSettings[state.tool]?.alpha??1; }
+  function drawSmoothLine(from,to) { const mx=(from.x+to.x)/2,my=(from.y+to.y)/2;ctx.beginPath();ctx.moveTo(from.x,from.y);ctx.quadraticCurveTo(from.x,from.y,mx,my);ctx.lineTo(to.x,to.y);ctx.stroke(); }
+
+  function watercolorAt(point,size) { ctx.save();ctx.fillStyle=state.color;for(let i=0;i<7;i++){ctx.globalAlpha=.025+random()*.035;const r=size*(.6+random()*.85);ctx.beginPath();ctx.arc(point.x+(random()-.5)*size*.5,point.y+(random()-.5)*size*.5,r,0,Math.PI*2);ctx.fill();}ctx.restore(); }
+  function watercolorSegment(from,to,size) { ctx.save();ctx.strokeStyle=state.color;ctx.lineCap='round';for(let i=0;i<5;i++){ctx.globalAlpha=.035+random()*.025;ctx.lineWidth=size*(1.1+random()*1.2);ctx.beginPath();ctx.moveTo(from.x+(random()-.5)*3,from.y+(random()-.5)*3);ctx.lineTo(to.x+(random()-.5)*3,to.y+(random()-.5)*3);ctx.stroke();}ctx.restore(); }
+  function rainbowDotAt(point,size,hue) { ctx.save();ctx.fillStyle=`hsl(${hue} 92% 56%)`;ctx.shadowColor=`hsl(${hue} 96% 62%)`;ctx.shadowBlur=Math.max(2,size*.3);ctx.beginPath();ctx.arc(point.x,point.y,Math.max(1,size/2),0,Math.PI*2);ctx.fill();ctx.restore(); }
+  function rainbowSegment(from,to,size,hueStart) { const d=distance(from,to),count=Math.max(1,Math.ceil(d/3));let prev=from;for(let i=1;i<=count;i++){const t=i/count,next={x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t};const hue=(hueStart+t*Math.max(10,d*.9))%360;ctx.save();ctx.strokeStyle=`hsl(${hue} 94% 55%)`;ctx.lineWidth=size;ctx.lineCap='round';ctx.shadowColor=`hsl(${hue} 96% 65%)`;ctx.shadowBlur=Math.max(1,size*.22);ctx.beginPath();ctx.moveTo(prev.x,prev.y);ctx.lineTo(next.x,next.y);ctx.stroke();ctx.restore();prev=next;} }
+  function galaxyAt(point,size,hue) { ctx.save();ctx.fillStyle=`hsl(${230+(hue%80)} 78% 42%)`;ctx.shadowColor='#8f7cff';ctx.shadowBlur=size;ctx.beginPath();ctx.arc(point.x,point.y,size*.65,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';for(let i=0;i<4;i++){ctx.globalAlpha=.55+random()*.45;ctx.beginPath();ctx.arc(point.x+(random()-.5)*size*1.4,point.y+(random()-.5)*size*1.4,.6+random()*1.4,0,Math.PI*2);ctx.fill();}ctx.restore(); }
+  function galaxySegment(from,to,size,hue) { ctx.save();ctx.strokeStyle=`hsl(${230+(hue%80)} 74% 40%)`;ctx.lineWidth=size*1.45;ctx.lineCap='round';ctx.shadowColor='#866cff';ctx.shadowBlur=size*.9;drawSmoothLine(from,to);ctx.restore();interpolate(from,to,Math.max(5,size*.55),p=>{if(random()>.38)galaxyAt({...p,pressure:.6},size*.55,hue+random()*40);}); }
+  function neonDotAt(point,size) { ctx.save();ctx.globalAlpha=.32;ctx.fillStyle=state.color;ctx.shadowColor=state.color;ctx.shadowBlur=Math.max(10,size*1.5);ctx.beginPath();ctx.arc(point.x,point.y,Math.max(3,size*.85),0,Math.PI*2);ctx.fill();ctx.restore();ctx.save();ctx.fillStyle=state.color;ctx.shadowColor=state.color;ctx.shadowBlur=Math.max(5,size*.75);ctx.beginPath();ctx.arc(point.x,point.y,Math.max(1,size*.38),0,Math.PI*2);ctx.fill();ctx.restore(); }
+  function neonSegment(from,to,size) { ctx.save();ctx.globalAlpha=.24;ctx.strokeStyle=state.color;ctx.lineWidth=size*2.3;ctx.shadowColor=state.color;ctx.shadowBlur=Math.max(10,size*1.4);drawSmoothLine(from,to);ctx.restore();ctx.save();ctx.strokeStyle=state.color;ctx.lineWidth=Math.max(1.5,size*.72);ctx.shadowColor=state.color;ctx.shadowBlur=Math.max(5,size*.75);drawSmoothLine(from,to);ctx.restore(); }
+  function flowerAt(point,size) { const colors=palettes[state.paletteIndex].colors,color=colors[Math.floor(random()*colors.length)],r=Math.max(3,size*.42);ctx.save();ctx.translate(point.x,point.y);ctx.rotate(random()*Math.PI);ctx.fillStyle=color;for(let i=0;i<5;i++){ctx.rotate(Math.PI*2/5);ctx.beginPath();ctx.ellipse(0,-r,r*.48,r,0,0,Math.PI*2);ctx.fill();}ctx.fillStyle='#ffd95c';ctx.beginPath();ctx.arc(0,0,r*.42,0,Math.PI*2);ctx.fill();ctx.restore(); }
+  function heartAt(point,size) { const s=Math.max(5,size*.75);ctx.save();ctx.translate(point.x,point.y);ctx.rotate((random()-.5)*.35);ctx.fillStyle=state.color;ctx.shadowColor=state.color;ctx.shadowBlur=s*.2;ctx.beginPath();ctx.moveTo(0,s*.8);ctx.bezierCurveTo(-s*1.2,s*.05,-s*.85,-s*.75,0,-s*.25);ctx.bezierCurveTo(s*.85,-s*.75,s*1.2,s*.05,0,s*.8);ctx.fill();ctx.restore(); }
+  function snowAt(point,size) { const r=Math.max(5,size*.75);ctx.save();ctx.translate(point.x,point.y);ctx.rotate(random()*Math.PI);ctx.strokeStyle=state.color==='#ffffff'?'#d7f4ff':state.color;ctx.lineWidth=Math.max(1,r*.14);ctx.globalAlpha=.9;for(let i=0;i<6;i++){ctx.rotate(Math.PI/3);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,r);ctx.moveTo(0,r*.65);ctx.lineTo(-r*.25,r*.45);ctx.moveTo(0,r*.65);ctx.lineTo(r*.25,r*.45);ctx.stroke();}ctx.restore(); }
+  function bubbleAt(point,size) { const r=Math.max(4,size*(.35+random()*.45));ctx.save();ctx.globalAlpha=.65;ctx.strokeStyle=state.color;ctx.lineWidth=Math.max(1,r*.12);ctx.beginPath();ctx.arc(point.x+(random()-.5)*size*.55,point.y+(random()-.5)*size*.55,r,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=.72;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(point.x-r*.25,point.y-r*.28,Math.max(1,r*.14),0,Math.PI*2);ctx.fill();ctx.restore(); }
+  function confettiAt(point,size) { const colors=palettes[state.paletteIndex].colors,count=Math.max(2,Math.floor(size/5));ctx.save();for(let i=0;i<count;i++){ctx.translate(point.x+(random()-.5)*size*1.4,point.y+(random()-.5)*size*1.4);ctx.rotate(random()*Math.PI);ctx.fillStyle=colors[Math.floor(random()*colors.length)];const w=Math.max(2,size*.24),h=Math.max(4,size*.55);ctx.fillRect(-w/2,-h/2,w,h);ctx.setTransform(Math.min(devicePixelRatio||1,3),0,0,Math.min(devicePixelRatio||1,3),0,0);}ctx.restore(); }
+  function fireworkAt(point,size) { const colors=palettes[state.paletteIndex].colors,r=Math.max(9,size*1.25),rays=8+Math.floor(random()*5);ctx.save();ctx.translate(point.x,point.y);ctx.lineCap='round';for(let i=0;i<rays;i++){const a=i*Math.PI*2/rays+random()*.12,len=r*(.55+random()*.55);ctx.strokeStyle=colors[i%colors.length];ctx.lineWidth=Math.max(1,size*.14);ctx.beginPath();ctx.moveTo(Math.cos(a)*r*.2,Math.sin(a)*r*.2);ctx.lineTo(Math.cos(a)*len,Math.sin(a)*len);ctx.stroke();}ctx.restore(); }
+  function chalkAt(point,size) { ctx.save();ctx.fillStyle=state.color;ctx.globalAlpha=.28;for(let i=0;i<Math.max(8,size);i++){const a=random()*Math.PI*2,r=random()*size*.55;ctx.fillRect(point.x+Math.cos(a)*r,point.y+Math.sin(a)*r,.7+random()*2,.7+random()*2);}ctx.restore(); }
+  function chalkSegment(from,to,size) { ctx.save();ctx.strokeStyle=state.color;ctx.globalAlpha=.45;ctx.lineWidth=size;ctx.lineCap='round';drawSmoothLine(from,to);ctx.restore();interpolate(from,to,Math.max(1.8,size/7),p=>chalkAt({...p,pressure:.55},size)); }
+  function crayonAt(point,size) { ctx.save();ctx.globalAlpha=.38;ctx.fillStyle=state.color;const count=Math.max(5,Math.floor(size*.9));for(let i=0;i<count;i++){const a=random()*Math.PI*2,r=random()*size*.48,g=Math.max(.5,random()*1.8);ctx.beginPath();ctx.arc(point.x+Math.cos(a)*r,point.y+Math.sin(a)*r,g,0,Math.PI*2);ctx.fill();}ctx.restore(); }
+  function sprayAt(point,size) { ctx.save();ctx.fillStyle=state.color;ctx.globalAlpha=.35;const radius=size*1.15,count=Math.max(8,Math.floor(size*1.1));for(let i=0;i<count;i++){const a=random()*Math.PI*2,spread=radius*Math.sqrt(random());ctx.beginPath();ctx.arc(point.x+Math.cos(a)*spread,point.y+Math.sin(a)*spread,random()*1.5+.35,0,Math.PI*2);ctx.fill();}ctx.restore(); }
+  function sparkleAt(point,size) { const colors=palettes[state.paletteIndex].colors,color=colors[Math.floor(random()*colors.length)],r=Math.max(3.5,size*.55);ctx.save();ctx.translate(point.x,point.y);ctx.rotate(random()*Math.PI);ctx.fillStyle=color;ctx.globalAlpha=.92;ctx.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,len=i%2===0?r:r*.32,x=Math.cos(a)*len,y=Math.sin(a)*len;i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);}ctx.closePath();ctx.fill();ctx.restore(); }
+  function drawStampAt(x,y) { ctx.save();const stampSize=clamp(state.size*4.2,34,138);ctx.font=`${stampSize}px "Apple Color Emoji","Segoe UI Emoji",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.shadowColor='rgba(55,38,90,.16)';ctx.shadowBlur=7;ctx.shadowOffsetY=3;ctx.fillText(state.stamp,x,y);ctx.restore(); }
+
+  function effectiveWidth(pressure) { const settings=toolSettings[state.tool]||toolSettings.pen,p=clamp(pressure,.18,1),sensitivity=state.tool==='pen'?.38:.72;return Math.max(1,state.size*settings.width*((1-sensitivity)+p*sensitivity)); }
+  function pressureWithVelocity(pressure,speed) { if(pressure!==.55)return pressure;return clamp(.85-speed*.48,.28,.86); }
+
+  function floodFill(x,y,hexColor) {
+    const dpr=Math.min(devicePixelRatio||1,3),sx=Math.floor(x*dpr),sy=Math.floor(y*dpr),width=canvas.width,height=canvas.height;
+    if(sx<0||sy<0||sx>=width||sy>=height)return;
+    const image=ctx.getImageData(0,0,width,height),data=image.data,start=(sy*width+sx)*4,target=[data[start],data[start+1],data[start+2],data[start+3]],fill=hexToRgba(hexColor);
+    if(colorDistance(target,fill)<10)return;
+    const tolerance=38,stack=[sx,sy];
+    const matches=(px,py)=>{const idx=(py*width+px)*4;return Math.abs(data[idx]-target[0])+Math.abs(data[idx+1]-target[1])+Math.abs(data[idx+2]-target[2])+Math.abs(data[idx+3]-target[3])<=tolerance;};
+    const paint=(px,py)=>{const idx=(py*width+px)*4;data[idx]=fill[0];data[idx+1]=fill[1];data[idx+2]=fill[2];data[idx+3]=255;};
+    while(stack.length){const py=stack.pop(),px=stack.pop();let left=px;while(left>=0&&matches(left,py))left--;left++;let above=false,below=false;for(let cx=left;cx<width&&matches(cx,py);cx++){paint(cx,py);if(py>0){const m=matches(cx,py-1);if(m&&!above){stack.push(cx,py-1);above=true;}else if(!m)above=false;}if(py<height-1){const m=matches(cx,py+1);if(m&&!below){stack.push(cx,py+1);below=true;}else if(!m)below=false;}}}
+    ctx.putImageData(image,0,0);
+  }
+
+  function branchActionsIfNeeded() { if(state.visibleActionCount<state.actions.length)state.actions=state.actions.slice(0,state.visibleActionCount); }
+  function finishAction() {
+    state.drawing=false;state.pointerId=null;
+    if(state.currentAction){state.actions.push(state.currentAction);state.visibleActionCount=state.actions.length;state.currentAction=null;}
+    state.activeRandom=null;state.canvasHasDrawing=canvasHasContent();emptyHint.classList.toggle('is-hidden',state.canvasHasDrawing);
+    pushHistory(state.visibleActionCount);queueArtworkSave();
+    if(['bubble','firework','sparkle'].includes(state.tool))playSound('pop');
+  }
+
+  function pushHistory(actionCount=state.visibleActionCount) {
+    if(state.isRestoring)return;
+    const snapshot=canvas.toDataURL('image/png');
+    if(state.history[state.historyIndex]?.snapshot===snapshot)return;
+    state.history=state.history.slice(0,state.historyIndex+1);state.history.push({snapshot,actionCount});
+    if(state.history.length>14)state.history.shift();state.historyIndex=state.history.length-1;updateHistoryButtons();
+  }
+  function undo() { if(state.replaying||state.historyIndex<=0)return;state.historyIndex--;restoreHistory();playSound('tap');haptic(8); }
+  function redo() { if(state.replaying||state.historyIndex>=state.history.length-1)return;state.historyIndex++;restoreHistory();playSound('tap');haptic(8); }
+  function restoreHistory() {
+    const entry=state.history[state.historyIndex];if(!entry)return;state.isRestoring=true;const image=new Image();
+    image.onload=()=>{const rect=canvas.getBoundingClientRect();clearDrawingSurface(rect.width,rect.height);ctx.drawImage(image,0,0,image.width,image.height,0,0,rect.width,rect.height);state.visibleActionCount=entry.actionCount;state.canvasHasDrawing=canvasHasContent();emptyHint.classList.toggle('is-hidden',state.canvasHasDrawing);state.isRestoring=false;updateHistoryButtons();queueArtworkSave();};
+    image.src=entry.snapshot;
+  }
+  function updateHistoryButtons() { undoButton.disabled=state.historyIndex<=0||state.replaying;redoButton.disabled=state.historyIndex<0||state.historyIndex>=state.history.length-1||state.replaying; }
+  function clearDrawingSurface(width=canvas.getBoundingClientRect().width,height=canvas.getBoundingClientRect().height) { ctx.save();ctx.setTransform(Math.min(devicePixelRatio||1,3),0,0,Math.min(devicePixelRatio||1,3),0,0);ctx.clearRect(0,0,width,height);ctx.restore(); }
+  function clearCanvas() {
+    if(state.replaying)return;closeSheets();branchActionsIfNeeded();const rect=canvas.getBoundingClientRect();clearDrawingSurface(rect.width,rect.height);state.actions.push({type:'clear'});state.visibleActionCount=state.actions.length;state.canvasHasDrawing=false;emptyHint.classList.remove('is-hidden');pushHistory(state.visibleActionCount);queueArtworkSave();showToast('✨');playSound('clear');haptic(22);
+  }
+
+  async function replayDrawing() {
+    if(state.replaying){stopReplay();return;}
+    if(state.visibleActionCount===0){showToast('✏️✨');return;}
+    const finalSnapshot=canvas.toDataURL('image/png'),actions=JSON.parse(JSON.stringify(state.actions.slice(0,state.visibleActionCount)));
+    const savedStyle={tool:state.tool,color:state.color,size:state.size,symmetry:state.symmetry,stamp:state.stamp,rainbowHue:state.rainbowHue};
+    state.replaying=true;state.stopReplay=false;document.body.classList.add('is-replaying');replayBadge.hidden=false;updateHistoryButtons();hideBrushBubble();clearDrawingSurface();emptyHint.classList.add('is-hidden');
+    try {
+      for(const action of actions){if(state.stopReplay)break;await replayAction(action);}
+      if(!state.stopReplay){playSound('magic');celebrate(14);await delay(500);}
+    } finally {
+      await restoreSnapshot(finalSnapshot);Object.assign(state,savedStyle);state.activeRandom=null;state.replaying=false;state.stopReplay=false;document.body.classList.remove('is-replaying');replayBadge.hidden=true;updateCurrentColorUI();updateSymmetryUI();updateHistoryButtons();
+    }
+  }
+  function stopReplay(){state.stopReplay=true;}
+  async function replayAction(action) {
+    if(action.type==='clear'){clearDrawingSurface();await delay(140);return;}
+    state.tool=action.tool;state.color=action.color;state.size=action.size;state.symmetry=action.symmetry;state.stamp=action.stamp;state.rainbowHue=action.hueStart||0;state.activeRandom=mulberry32(action.seed||1);
+    const points=(action.points||[]).map(denormalizePoint);if(!points.length)return;
+    if(action.type==='fill'){drawFill(points[0]);await delay(150);return;}
+    if(action.type==='stamp'){drawStamp(points[0]);await delay(180);return;}
+    drawDot(points[0]);
+    const batch=Math.max(1,Math.ceil(points.length/50));
+    for(let i=1;i<points.length;i++){if(state.stopReplay)return;drawSegment(points[i-1],points[i]);if(i%batch===0)await nextFrame();}
+    await delay(35);
+  }
+  function restoreSnapshot(dataUrl){return new Promise(resolve=>{const image=new Image();image.onload=()=>{const rect=canvas.getBoundingClientRect();clearDrawingSurface(rect.width,rect.height);ctx.drawImage(image,0,0,image.width,image.height,0,0,rect.width,rect.height);resolve();};image.onerror=resolve;image.src=dataUrl;});}
+
+  async function savePicture() {
+    if(state.replaying)return;
+    const exportCanvas=createCompositeCanvas();
+    const blob=await new Promise(resolve=>exportCanvas.toBlob(resolve,'image/png',1));if(!blob)return;
+    const file=new File([blob],`scribble-spark-${Date.now()}.png`,{type:'image/png'});
+    try { if(navigator.canShare?.({files:[file]}))await navigator.share({files:[file],title:'My Drawing'});else{const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=file.name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}showToast('🖼️💖');playSound('save');haptic([20,40,20]);celebrate(24);await saveCurrentArtwork(true); } catch(error){if(error?.name!=='AbortError')showToast('💾');}
+  }
+  function createCompositeCanvas(maxWidth=0) { const sourceW=canvas.width,sourceH=canvas.height,scale=maxWidth&&sourceW>maxWidth?maxWidth/sourceW:1,out=document.createElement('canvas');out.width=Math.max(1,Math.round(sourceW*scale));out.height=Math.max(1,Math.round(sourceH*scale));const outCtx=out.getContext('2d');outCtx.drawImage(backgroundCanvas,0,0,out.width,out.height);outCtx.drawImage(canvas,0,0,out.width,out.height);return out; }
+
+  function queueArtworkSave(){clearTimeout(state.saveTimer);state.saveTimer=setTimeout(()=>saveCurrentArtwork(false),420);}
+  async function saveCurrentArtwork(force=false) {
+    if(!state.db)return null;
+    const hasContent=canvasHasContent();if(!hasContent&&!state.currentArtworkId&&!force)return null;
+    if(!state.currentArtworkId){state.currentArtworkId=`art-${Date.now()}-${Math.random().toString(36).slice(2,8)}`;localStorage.setItem('scribble-spark-current-id',state.currentArtworkId);}
+    const existing=await dbGet(state.currentArtworkId).catch(()=>null),now=Date.now();
+    const item={id:state.currentArtworkId,createdAt:existing?.createdAt||now,updatedAt:now,backgroundId:state.backgroundId,drawingData:canvas.toDataURL('image/png'),previewData:createCompositeCanvas(360).toDataURL('image/jpeg',.84),actions:state.actions.slice(0,state.visibleActionCount)};
+    await dbPut(item).catch(()=>{});return item;
+  }
+
+  async function openGallery(){await saveCurrentArtwork(false);await renderGallery();openPanel('galleryPanel');playSound('tap');haptic(10);}
+  async function renderGallery() {
+    const items=await getArtworks();galleryGrid.innerHTML='';
+    const newCard=document.createElement('button');newCard.className='gallery-new-card';newCard.type='button';newCard.textContent='+';newCard.setAttribute('aria-label','New picture');newCard.addEventListener('click',newArtwork);galleryGrid.appendChild(newCard);
+    items.forEach(item=>{const button=document.createElement('button');button.className='gallery-card';button.type='button';button.setAttribute('aria-label','Open picture');button.innerHTML=`<img src="${item.previewData}" alt=""><span class="gallery-card-badge">${item.id===state.currentArtworkId?'✨':'✏️'}</span>`;button.addEventListener('click',()=>loadArtwork(item));galleryGrid.appendChild(button);});
+  }
+  async function newArtwork(){await saveCurrentArtwork(false);resetDrawingState();closePanel('galleryPanel');showToast('✨🖼️');playSound('magic');haptic(18);}
+  function resetDrawingState(){state.currentArtworkId=null;localStorage.removeItem('scribble-spark-current-id');state.backgroundId='paper';state.actions=[];state.visibleActionCount=0;state.history=[];state.historyIndex=-1;clearDrawingSurface();renderBackground();state.canvasHasDrawing=false;emptyHint.classList.remove('is-hidden');pushHistory(0);renderBackgrounds();savePreferences();}
+  async function loadArtwork(item){await saveCurrentArtwork(false);state.currentArtworkId=item.id;localStorage.setItem('scribble-spark-current-id',item.id);state.backgroundId=item.backgroundId||'paper';state.actions=Array.isArray(item.actions)?item.actions:[];state.visibleActionCount=state.actions.length;renderBackground();renderBackgrounds();await restoreSnapshot(item.drawingData);state.canvasHasDrawing=canvasHasContent();emptyHint.classList.toggle('is-hidden',state.canvasHasDrawing);state.history=[];state.historyIndex=-1;pushHistory(state.visibleActionCount);closePanel('galleryPanel');showToast('🖼️✨');playSound('magic');haptic(15);}
+
+  async function renderParentPanel(){const items=await getArtworks();artworkCount.textContent=String(items.length);parentArtworkGrid.innerHTML='';items.forEach(item=>{const card=document.createElement('div');card.className='parent-art-card';card.innerHTML=`<img src="${item.previewData}" alt=""><button class="parent-delete-button" type="button" aria-label="Delete picture">🗑️</button>`;const button=card.querySelector('button');button.addEventListener('click',()=>deleteArtworkWithConfirm(item.id,button));parentArtworkGrid.appendChild(card);});}
+  async function deleteArtworkWithConfirm(id,button){const expiry=state.pendingDelete.get(id)||0;if(Date.now()<expiry){await dbDelete(id);state.pendingDelete.delete(id);if(state.currentArtworkId===id)resetDrawingState();await renderParentPanel();await renderGallery();playSound('clear');haptic(20);return;}state.pendingDelete.set(id,Date.now()+2500);button.textContent='✅';setTimeout(()=>{if(state.pendingDelete.get(id)&&Date.now()>=state.pendingDelete.get(id)){state.pendingDelete.delete(id);button.textContent='🗑️';}},2600);}
+  async function deleteAllArtworks(event){const button=event.currentTarget;if(Date.now()<state.deleteAllArmedUntil){await dbClear();resetDrawingState();state.deleteAllArmedUntil=0;button.innerHTML='<span>🗑️</span><strong>Delete all pictures</strong>';await renderParentPanel();await renderGallery();showToast('🗑️✨');playSound('clear');haptic([30,50,30]);return;}state.deleteAllArmedUntil=Date.now()+3000;button.innerHTML='<span>⚠️</span><strong>Tap again to delete</strong>';setTimeout(()=>{if(Date.now()>=state.deleteAllArmedUntil){state.deleteAllArmedUntil=0;button.innerHTML='<span>🗑️</span><strong>Delete all pictures</strong>'; }},3100);}
+
+  function startParentHold(event){event.preventDefault();state.parentHoldStarted=performance.now();cancelAnimationFrame(state.parentHoldFrame);const tick=now=>{const progress=clamp((now-state.parentHoldStarted)/1800,0,1);parentHoldButton.style.setProperty('--hold-progress',`${progress*100}%`);if(progress>=1){cancelParentHold();closeSheets();renderParentPanel();openPanel('parentPanel');playSound('magic');haptic([20,35,20]);return;}state.parentHoldFrame=requestAnimationFrame(tick);};state.parentHoldFrame=requestAnimationFrame(tick);}
+  function cancelParentHold(){cancelAnimationFrame(state.parentHoldFrame);state.parentHoldFrame=0;state.parentHoldStarted=0;parentHoldButton.style.setProperty('--hold-progress','0%');}
+
+  function toggleSetting(name){state.settings[name]=!state.settings[name];updateSettingsUI();savePreferences();if(name==='sound'&&state.settings.sound)playSound('magic');if(name==='haptics'&&state.settings.haptics)haptic(20);}
+  function updateSettingsUI(){soundToggle.setAttribute('aria-pressed',String(state.settings.sound));hapticsToggle.setAttribute('aria-pressed',String(state.settings.haptics));}
+  function loadPreferences(){try{const saved=JSON.parse(localStorage.getItem('scribble-spark-prefs')||'{}');if(saved.backgroundId)state.backgroundId=saved.backgroundId;if(saved.symmetry)state.symmetry=saved.symmetry;if(typeof saved.sound==='boolean')state.settings.sound=saved.sound;if(typeof saved.haptics==='boolean')state.settings.haptics=saved.haptics;}catch(_){}}
+  function savePreferences(){try{localStorage.setItem('scribble-spark-prefs',JSON.stringify({backgroundId:state.backgroundId,symmetry:state.symmetry,sound:state.settings.sound,haptics:state.settings.haptics}));}catch(_){}}
+
+  function openDatabase(){return new Promise((resolve,reject)=>{const request=indexedDB.open('scribble-spark-v4',1);request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains('artworks')){const store=db.createObjectStore('artworks',{keyPath:'id'});store.createIndex('updatedAt','updatedAt');}};request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});}
+  function dbTransaction(mode='readonly'){return state.db.transaction('artworks',mode).objectStore('artworks');}
+  function dbGet(id){return new Promise((resolve,reject)=>{const request=dbTransaction().get(id);request.onsuccess=()=>resolve(request.result||null);request.onerror=()=>reject(request.error);});}
+  function dbPut(item){return new Promise((resolve,reject)=>{const request=dbTransaction('readwrite').put(item);request.onsuccess=()=>resolve(item);request.onerror=()=>reject(request.error);});}
+  function dbGetAll(){return new Promise((resolve,reject)=>{const request=dbTransaction().getAll();request.onsuccess=()=>resolve(request.result||[]);request.onerror=()=>reject(request.error);});}
+  function dbDelete(id){return new Promise((resolve,reject)=>{const request=dbTransaction('readwrite').delete(id);request.onsuccess=()=>resolve();request.onerror=()=>reject(request.error);});}
+  function dbClear(){return new Promise((resolve,reject)=>{const request=dbTransaction('readwrite').clear();request.onsuccess=()=>resolve();request.onerror=()=>reject(request.error);});}
+  async function getArtworks(){if(!state.db)return[];const items=await dbGetAll().catch(()=>[]);return items.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));}
+
+  async function restoreStartupArtwork(){
+    if(state.db){const id=localStorage.getItem('scribble-spark-current-id');if(id){const item=await dbGet(id).catch(()=>null);if(item){await loadArtworkAtStartup(item);return true;}}}
+    let legacy='';try{legacy=localStorage.getItem('scribble-spark-autosave')||'';}catch(_){}
+    if(legacy){if(legacy.trim().startsWith('{')){try{legacy=JSON.parse(legacy).drawing||'';}catch(_){legacy='';}}if(legacy.startsWith('data:image/')){await restoreSnapshot(legacy);state.canvasHasDrawing=canvasHasContent();emptyHint.classList.toggle('is-hidden',state.canvasHasDrawing);pushHistory(0);queueArtworkSave();return true;}}
+    return false;
+  }
+  async function loadArtworkAtStartup(item){state.currentArtworkId=item.id;state.backgroundId=item.backgroundId||state.backgroundId;state.actions=Array.isArray(item.actions)?item.actions:[];state.visibleActionCount=state.actions.length;renderBackground();renderBackgrounds();await restoreSnapshot(item.drawingData);state.canvasHasDrawing=canvasHasContent();emptyHint.classList.toggle('is-hidden',state.canvasHasDrawing);state.history=[];state.historyIndex=-1;pushHistory(state.visibleActionCount);}
+
+  function canvasHasContent(){const sample=document.createElement('canvas');sample.width=28;sample.height=28;const sctx=sample.getContext('2d',{willReadFrequently:true});sctx.clearRect(0,0,28,28);sctx.drawImage(canvas,0,0,28,28);const pixels=sctx.getImageData(0,0,28,28).data;for(let i=3;i<pixels.length;i+=4)if(pixels[i]>6)return true;return false;}
+
+  function showBrushBubble(x,y,pressure){const diameter=clamp(effectiveWidth(pressure),7,52);brushBubble.style.left=`${x}px`;brushBubble.style.top=`${y}px`;brushBubble.style.width=`${diameter}px`;brushBubble.style.height=`${diameter}px`;if(state.tool==='rainbow')brushBubble.style.background='conic-gradient(#ff3b6b,#ffd43b,#45d483,#30b7ff,#6e62ff,#ff3b6b)';else if(state.tool==='galaxy')brushBubble.style.background='radial-gradient(circle,#fff,#7b68ee 30%,#151534 70%)';else if(state.tool==='eraser')brushBubble.style.background='#fff';else brushBubble.style.background=state.color;brushBubble.classList.add('is-visible');}
+  function hideBrushBubble(){brushBubble.classList.remove('is-visible');}
+  let toastTimer;
+  function showToast(content){toast.textContent=content;toast.classList.add('is-visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('is-visible'),900);}
+  function celebrate(count=18){celebrationLayer.innerHTML='';const pieces=['✨','⭐','💖','🌈','🎉'];for(let i=0;i<count;i++){const piece=document.createElement('span');piece.className='celebration-piece';piece.textContent=pieces[i%pieces.length];piece.style.left=`${5+Math.random()*90}%`;piece.style.setProperty('--drift',`${-70+Math.random()*140}px`);piece.style.setProperty('--spin',`${-180+Math.random()*720}deg`);piece.style.animationDelay=`${Math.random()*.28}s`;celebrationLayer.appendChild(piece);}setTimeout(()=>celebrationLayer.innerHTML='',1800);}
+
+  function ensureAudio(){if(!state.settings.sound)return null;try{if(!state.audioContext)state.audioContext=new(window.AudioContext||window.webkitAudioContext)();if(state.audioContext.state==='suspended')state.audioContext.resume();return state.audioContext;}catch(_){return null;}}
+  function playSound(kind='tap'){if(!state.settings.sound)return;const audio=ensureAudio();if(!audio)return;const now=audio.currentTime,osc=audio.createOscillator(),gain=audio.createGain();const map={tap:[420,.035],magic:[660,.12],pop:[520,.06],save:[780,.16],clear:[220,.09]};const [frequency,duration]=map[kind]||map.tap;osc.type=kind==='magic'?'sine':'triangle';osc.frequency.setValueAtTime(frequency,now);if(kind==='magic')osc.frequency.exponentialRampToValueAtTime(frequency*1.6,now+duration);gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.08,now+.01);gain.gain.exponentialRampToValueAtTime(.0001,now+duration);osc.connect(gain);gain.connect(audio.destination);osc.start(now);osc.stop(now+duration+.02);}
+  function haptic(pattern=10){if(!state.settings.haptics)return;try{navigator.vibrate?.(pattern);}catch(_){}}
+
+  function interpolate(from,to,step,callback){const d=distance(from,to),count=Math.max(1,Math.ceil(d/step));for(let i=1;i<=count;i++){const t=i/count;callback({x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t});}}
+  function random(){return state.activeRandom?state.activeRandom():Math.random();}
+  function mulberry32(a){return function(){let t=a+=0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
+  function nextFrame(){return new Promise(resolve=>requestAnimationFrame(resolve));}
+  function delay(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
+  function distance(a,b){return Math.hypot(b.x-a.x,b.y-a.y);}
+  function clamp(value,min,max){return Math.min(max,Math.max(min,value));}
+  function sizeEmoji(size){return size<6?'•':size<15?'●':size<28?'⬤':'🔵';}
+  function colorDistance(a,b){return Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])+Math.abs(a[2]-b[2])+Math.abs(a[3]-b[3]);}
+  function hexToRgba(hex){const normalized=hex.replace('#',''),value=parseInt(normalized.length===3?normalized.split('').map(c=>c+c).join(''):normalized,16);return[(value>>16)&255,(value>>8)&255,value&255,255];}
+
+  initialize();
+})();

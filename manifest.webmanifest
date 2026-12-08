@@ -1,0 +1,15 @@
+{
+  "name": "Scribble Spark",
+  "short_name": "Scribble",
+  "description": "A private, offline magic drawing studio for kids with a local art gallery, rainbow and galaxy brushes, kaleidoscope drawing, backgrounds, and animated replay.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#fff7fc",
+  "theme_color": "#ff77b7",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
