@@ -33,6 +33,13 @@
         <canvas id="strokeCanvas" aria-hidden="true"></canvas>
         <canvas id="lineCanvas" aria-hidden="true"></canvas>
         <canvas id="hintCanvas" aria-hidden="true"></canvas>
+        <div id="buddy" class="buddy" role="button" tabindex="0" aria-label="Iro, your art buddy. Tap for a tip, hold for a hug.">
+          <div id="buddyBubble" class="buddy-bubble" aria-live="polite" hidden></div>
+          <div class="buddy-shadow"></div>
+          <div class="buddy-body"><img src="icons/mascot.png" alt="" width="60" height="54" draggable="false"></div>
+          <div class="buddy-zzz" aria-hidden="true"><i>z</i><i>z</i><i>Z</i></div>
+          <div id="buddyFx" class="buddy-fx" aria-hidden="true"></div>
+        </div>
         <div id="wordCard" class="word-card" hidden><span class="wc-emoji" aria-hidden="true"></span><div class="wc-text"><div class="wc-word" aria-live="polite"></div><div class="wc-line"></div></div><button id="wordSay" class="wc-say" type="button" aria-label="Say it again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg></button></div>
         <div id="emptyHint" class="empty-hint" aria-hidden="true">
           <span class="hint-hand">☝️</span>
@@ -161,6 +168,7 @@
     <header class="screen-header"><button class="screen-back" data-close-panel="parentPanel" aria-label="Back">‹</button><div class="screen-title-icon">🔒</div><span class="screen-header-spacer"></span></header>
     <div class="parent-content">
       <div class="parent-setting-card"><span class="parent-setting-icon">🔊</span><button id="soundToggle" class="toggle-button" type="button" aria-pressed="true"><span></span></button></div>
+      <div class="parent-setting-card"><span class="parent-setting-icon"><img src="icons/mascot.png" alt="Iro buddy" width="30" height="27"></span><button id="buddyToggle" class="toggle-button" type="button" aria-pressed="true" aria-label="Iro buddy"><span></span></button></div>
       <div class="parent-setting-card"><span class="parent-setting-icon">🗣️</span><button id="talkToggle" class="toggle-button" type="button" aria-pressed="true" aria-label="Talking"><span></span></button></div>
       <div class="parent-setting-card"><span class="parent-setting-icon">📳</span><button id="hapticsToggle" class="toggle-button" type="button" aria-pressed="true"><span></span></button></div>
       <div class="parent-stat-card"><span>🖼️</span><strong id="artworkCount">0</strong></div>

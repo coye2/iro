@@ -73,6 +73,17 @@ Owner request: lots of simple, fun learning for ages 2 to 7 (spelling, colors, a
 - **Color game** (🎯 side button, only on coloring pages): highlights a part on `#hintCanvas` and asks for a color by name. Right color = cheer and next round; wrong = "That's red. Can you find pink?". 5 rounds. Color names come from `colorName(hex)` (hue/lightness buckets).
 - Tested with a stubbed `speechSynthesis` (headless browsers have no voice): exact phrases checked, game played through 5 rounds. Not yet heard on a real iPhone.
 
+## 3d. Iro the buddy (Dec 8)
+
+An interactive mascot in the bottom-left corner of the canvas (`#buddy`, about 64px, 76px on tablets). **It uses the supplied mascot PNG only and is never redrawn**: everything is movement (CSS transforms: breathing, hop, party spin, nod, wiggle, think tilt, pet squish, talking bounce, sleep sway), little emoji particles, a "Zzz", and a speech bubble.
+- Tap: a context tip (`buddyTip`). Hold: a hug ("That tickles!"). Tapping it while asleep: "Oh! Hi again!".
+- Reacts to: color picked (hop), each fill (nod), page finished / game win (party), wrong game color (think), undo and clear (kind words, only sometimes), every 6th stroke a rare compliment. `remark()` rate-limits comments (9s minimum, plus random chance) so it never nags.
+- Leans toward the finger and goes see-through (pointer-events off) while the child draws, so it never blocks drawing.
+- Sleeps after 45s with no input.
+- `cheer()` now speaks through the buddy's bubble.
+- Voice: pitch 1.65, rate .92, prefers any voice named Junior/Child/Kid, else Samantha/Ava. A truly childlike voice would need recorded audio (not done).
+- Grown-ups toggle (mascot icon), saved as `buddy` in prefs.
+
 ## 4. Coloring page streaming (important)
 
 Pages are not stored in Iro. The Worker route `/oc/(thumb|art)/<id>` fetches from Openclipart (`/image/200px/<id>` for thumbs, `/download/<id>` for SVG art, `/image/800px/<id>` if the SVG is huge), then caches at Cloudflare's edge for 30 days. Only IDs in `library.js` are allowed (it's not an open proxy).

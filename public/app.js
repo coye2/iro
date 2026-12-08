@@ -150,6 +150,7 @@
     bindBackup();
     bindPages();
     bindLearn();
+    bindBuddy();
     bindMyPages();
     document.getElementById('fillStyles')?.addEventListener('click', e => { const b = e.target.closest('[data-fill]'); if (!b) return; state.fillStyle = b.dataset.fill; renderFillStyles(); playSound('tap'); haptic(8); showToast('🪣'); });
     syncFillUI();
@@ -558,7 +559,7 @@
 
   function onPointerDown(event) {
     if (state.replaying) return;
-    event.preventDefault(); ensureAudio(); canvas.setPointerCapture?.(event.pointerId);
+    event.preventDefault(); ensureAudio(); canvas.setPointerCapture?.(event.pointerId); buddyNoticeDraw(event);
     branchActionsIfNeeded();
     state.pointerId=event.pointerId; state.drawing=true;
     const point=pointFromEvent(event); state.lastPoint=point; emptyHint.classList.add('is-hidden'); showBrushBubble(event.clientX,event.clientY,point.pressure);
@@ -585,7 +586,7 @@
 
   function onPointerUp(event) {
     if (!state.drawing||event.pointerId!==state.pointerId) return;
-    event.preventDefault(); state.drawing=false; state.pointerId=null; hideBrushBubble(); endSmooth(); commitStrokeLayer(); endRegionClip(); finishAction();
+    event.preventDefault(); state.drawing=false; state.pointerId=null; hideBrushBubble(); endSmooth(); commitStrokeLayer(); endRegionClip(); finishAction(); buddyDrawEnd();
   }
 
   function transformPoint(point, transform) {
@@ -796,7 +797,7 @@
     state.history=state.history.slice(0,state.historyIndex+1);state.history.push({snapshot,actionCount});
     if(state.history.length>14)state.history.shift();state.historyIndex=state.history.length-1;updateHistoryButtons();
   }
-  function undo() { if(state.replaying||state.historyIndex<=0)return;state.historyIndex--;restoreHistory();playSound('tap');haptic(8); }
+  function undo() { if(state.replaying||state.historyIndex<=0)return;buddyReact('undo');state.historyIndex--;restoreHistory();playSound('tap');haptic(8); }
   function redo() { if(state.replaying||state.historyIndex>=state.history.length-1)return;state.historyIndex++;restoreHistory();playSound('tap');haptic(8); }
   function restoreHistory() {
     const entry=state.history[state.historyIndex];if(!entry)return;state.isRestoring=true;const image=new Image();
@@ -806,7 +807,7 @@
   function updateHistoryButtons() { undoButton.disabled=state.historyIndex<=0||state.replaying;redoButton.disabled=state.historyIndex<0||state.historyIndex>=state.history.length-1||state.replaying; }
   function clearDrawingSurface(width=canvas.getBoundingClientRect().width,height=canvas.getBoundingClientRect().height) { ctx.save();ctx.setTransform(Math.min(devicePixelRatio||1,3),0,0,Math.min(devicePixelRatio||1,3),0,0);ctx.clearRect(0,0,width,height);ctx.restore(); }
   function clearCanvas() {
-    if(state.replaying)return;closeSheets();branchActionsIfNeeded();const rect=canvas.getBoundingClientRect();clearDrawingSurface(rect.width,rect.height);state.actions.push({type:'clear'});state.visibleActionCount=state.actions.length;state.canvasHasDrawing=false;emptyHint.classList.remove('is-hidden');pushHistory(state.visibleActionCount);queueArtworkSave();showToast('✨');playSound('clear');haptic(22);
+    if(state.replaying)return;buddyReact('clear');closeSheets();branchActionsIfNeeded();const rect=canvas.getBoundingClientRect();clearDrawingSurface(rect.width,rect.height);state.actions.push({type:'clear'});state.visibleActionCount=state.actions.length;state.canvasHasDrawing=false;emptyHint.classList.remove('is-hidden');pushHistory(state.visibleActionCount);queueArtworkSave();showToast('✨');playSound('clear');haptic(22);
   }
 
   async function replayDrawing() {
@@ -874,9 +875,9 @@
   function cancelParentHold(){cancelAnimationFrame(state.parentHoldFrame);state.parentHoldFrame=0;state.parentHoldStarted=0;parentHoldButton.style.setProperty('--hold-progress','0%');}
 
   function toggleSetting(name){state.settings[name]=!state.settings[name];updateSettingsUI();savePreferences();if(name==='sound'&&state.settings.sound)playSound('magic');if(name==='haptics'&&state.settings.haptics)haptic(20);}
-  function updateSettingsUI(){document.getElementById('talkToggle')?.setAttribute('aria-pressed',String(state.settings.talk));soundToggle.setAttribute('aria-pressed',String(state.settings.sound));hapticsToggle.setAttribute('aria-pressed',String(state.settings.haptics));}
-  function loadPreferences(){try{const saved=JSON.parse(localStorage.getItem(KEYS.prefs)||'{}');if(typeof saved.talk==='boolean')state.settings.talk=saved.talk;if(saved.backgroundId)state.backgroundId=saved.backgroundId;if(saved.symmetry)state.symmetry=saved.symmetry;if(typeof saved.sound==='boolean')state.settings.sound=saved.sound;if(typeof saved.haptics==='boolean')state.settings.haptics=saved.haptics;}catch(_){}}
-  function savePreferences(){try{localStorage.setItem(KEYS.prefs,JSON.stringify({backgroundId:state.backgroundId,symmetry:state.symmetry,sound:state.settings.sound,haptics:state.settings.haptics,talk:state.settings.talk}));}catch(_){}}
+  function updateSettingsUI(){document.getElementById('buddyToggle')?.setAttribute('aria-pressed',String(state.settings.buddy!==false));document.getElementById('buddy')?.toggleAttribute('hidden',state.settings.buddy===false);document.getElementById('talkToggle')?.setAttribute('aria-pressed',String(state.settings.talk));soundToggle.setAttribute('aria-pressed',String(state.settings.sound));hapticsToggle.setAttribute('aria-pressed',String(state.settings.haptics));}
+  function loadPreferences(){try{const saved=JSON.parse(localStorage.getItem(KEYS.prefs)||'{}');if(typeof saved.talk==='boolean')state.settings.talk=saved.talk;if(typeof saved.buddy==='boolean')state.settings.buddy=saved.buddy;if(saved.backgroundId)state.backgroundId=saved.backgroundId;if(saved.symmetry)state.symmetry=saved.symmetry;if(typeof saved.sound==='boolean')state.settings.sound=saved.sound;if(typeof saved.haptics==='boolean')state.settings.haptics=saved.haptics;}catch(_){}}
+  function savePreferences(){try{localStorage.setItem(KEYS.prefs,JSON.stringify({backgroundId:state.backgroundId,symmetry:state.symmetry,sound:state.settings.sound,haptics:state.settings.haptics,talk:state.settings.talk,buddy:state.settings.buddy!==false}));}catch(_){}}
 
   function openDatabase(){return new Promise((resolve,reject)=>{const request=indexedDB.open('scribble-spark-v4',1);request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains('artworks')){const store=db.createObjectStore('artworks',{keyPath:'id'});store.createIndex('updatedAt','updatedAt');}};request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});}
   function dbTransaction(mode='readonly'){return state.db.transaction('artworks',mode).objectStore('artworks');}
@@ -1035,7 +1036,7 @@
     const img = ctx.getImageData(r.x0, r.y0, w, h), d = img.data, c = hexToRgba(hex), paint = fillPainter([c[0], c[1], c[2]], r);
     for (let y = 0; y < h; y++) { const row = (r.y0 + y) * R.W + r.x0; for (let x = 0; x < w; x++) if (R.labels[row + x] === L) { const k = (y * w + x) * 4, col = paint(r.x0 + x, r.y0 + y); d[k] = col[0]; d[k + 1] = col[1]; d[k + 2] = col[2]; d[k + 3] = 255; } }
     ctx.putImageData(img, r.x0, r.y0);
-    if (!state.replaying) { setTimeout(checkCompletion, 30); gameFilled(L, hex); }
+    if (!state.replaying) { setTimeout(checkCompletion, 30); gameFilled(L, hex); if (!game) buddyMood('nod'); }
   }
 
   // Brush strokes in coloring mode: keep what was there outside the start area,
@@ -1098,6 +1099,7 @@
   }
 
   function cheer(text) {
+    if (buddyOn()) { buddySay(text, /did it|champion|great|yes|super|wonderful/i.test(text) ? 'party' : 'happy'); return; }
     const card = document.getElementById('mascotCard'); if (!card) return;
     document.getElementById('mascotText').textContent = text;
     card.hidden = false; requestAnimationFrame(() => card.classList.add('is-visible'));
@@ -1367,13 +1369,18 @@
   // things out, a color game, letters and numbers pages, and simple animal facts.
   const cap = w => w.charAt(0).toUpperCase() + w.slice(1);
   let voice = null;
-  function pickVoice() { try { const vs = speechSynthesis.getVoices(); voice = vs.find(v => /en[-_]US/i.test(v.lang) && /Samantha|Google US|Aria|Jenny/i.test(v.name)) || vs.find(v => /^en/i.test(v.lang)) || null; } catch (_) {} }
+  function pickVoice() { try { const vs = speechSynthesis.getVoices(); voice = vs.find(v => /^en/i.test(v.lang) && /Junior|Child|Kid/i.test(v.name)) || vs.find(v => /en[-_]US/i.test(v.lang) && /Samantha|Ava|Google US|Aria|Jenny/i.test(v.name)) || vs.find(v => /^en/i.test(v.lang)) || null; } catch (_) {} }
   if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.addEventListener?.('voiceschanged', pickVoice); }
   function say(parts) {
     if (!state.settings.talk || !('speechSynthesis' in window)) return;
     try {
       speechSynthesis.cancel();
-      (Array.isArray(parts) ? parts : [parts]).forEach(t => { const u = new SpeechSynthesisUtterance(t); if (voice) u.voice = voice; u.lang = voice?.lang || 'en-US'; u.rate = .85; u.pitch = 1.15; speechSynthesis.speak(u); });
+      const list = Array.isArray(parts) ? parts : [parts];
+      list.forEach((t, i) => { const u = new SpeechSynthesisUtterance(t); if (voice) u.voice = voice; u.lang = voice?.lang || 'en-US';
+        u.rate = .92; u.pitch = 1.65; // higher and a little slower: young and gentle
+        if (i === 0) u.onstart = () => buddyTalking(true);
+        if (i === list.length - 1) { u.onend = () => buddyTalking(false); u.onerror = () => buddyTalking(false); }
+        speechSynthesis.speak(u); });
     } catch (_) {}
   }
   function spellParts(word) { const w = word.replace(/[^a-z]/gi, ''); return w.length && w.length <= 8 ? [...w.toUpperCase()].map(l => l + '.') : []; }
@@ -1406,7 +1413,7 @@
     if (h < 290) return 'purple';
     return 'pink';
   }
-  function sayColor(hex) { const n = colorName(hex); if (game) return; showWord(n, '', '', n); say(cap(n) + '!'); const sw = document.querySelector('.wc-emoji'); if (sw) sw.innerHTML = `<span class="wc-chip" style="background:${hex}"></span>`; }
+  function sayColor(hex) { const n = colorName(hex); buddyMood('hop'); if (game) return; showWord(n, '', '', n); say(cap(n) + '!'); const sw = document.querySelector('.wc-emoji'); if (sw) sw.innerHTML = `<span class="wc-chip" style="background:${hex}"></span>`; }
 
   // Animals: sound and one simple true fact.
   const ANIMALS = {
@@ -1508,14 +1515,14 @@
   function gameFilled(L, hex) {
     if (!game || L !== game.L) return;
     const got = colorName(hex);
-    if (got === game.want) {
+    if (got === game.want) { buddyMood('party');
       game.round++; const h = document.getElementById('hintCanvas'); h.getContext('2d').clearRect(0, 0, h.width, h.height);
       celebrate(12); playSound('magic'); haptic([15, 30, 15]);
       const praise = ['Yes! That is ' + game.want + '!', 'Great job!', 'You got it!', 'Super coloring!', 'Wonderful!'][game.round % 5];
       cheer(praise); say(praise);
       if (game.round >= game.rounds) setTimeout(finishGame, 1500); else setTimeout(nextRound, 1800);
     } else {
-      const msg = `That's ${got}. Can you find ${game.want}?`;
+      const msg = `That's ${got}. Can you find ${game.want}?`; buddyMood('think');
       showWord(game.want, msg, '🎯', null); say(msg); lastSay = [msg];
     }
   }
@@ -1526,6 +1533,87 @@
     document.getElementById('wordSay')?.addEventListener('click', e => { e.stopPropagation(); if (lastSay) say(lastSay); else { const w = document.querySelector('.wc-word')?.textContent || ''; say([...spellParts(w), cap(w.toLowerCase()) + '!']); } });
     document.getElementById('gameButton')?.addEventListener('click', () => { if (game) stopGame(); else startGame(); });
     updateSettingsUI();
+  }
+
+  // ---- Iro, the art buddy ------------------------------------------------------
+  // The supplied mascot art, never redrawn: it comes alive through movement only
+  // (breathing, hops, wiggles, leaning toward the finger, sleeping) plus a small
+  // speech bubble and little sparkles. Small, gentle, and out of the way.
+  const buddy = () => document.getElementById('buddy');
+  const buddyOn = () => state.settings.buddy !== false && !!buddy();
+  let buddyBubbleTimer = 0, buddyMoodTimer = 0, buddyIdleTimer = 0, lastRemark = 0, tipIndex = 0, holdTimer = 0, asleep = false;
+  function buddyMood(mood, ms) {
+    const b = buddy(); if (!b || !buddyOn()) return;
+    wakeBuddy(true);
+    b.classList.remove('m-hop', 'm-party', 'm-nod', 'm-think', 'm-wiggle', 'm-happy', 'm-pet');
+    void b.offsetWidth; b.classList.add('m-' + mood);
+    clearTimeout(buddyMoodTimer); buddyMoodTimer = setTimeout(() => b.classList.remove('m-' + mood), ms || (mood === 'party' ? 1600 : 900));
+    if (mood === 'party') buddyFx(['✨', '⭐', '💖', '✨', '🎉'], 7);
+    if (mood === 'happy' || mood === 'hop') buddyFx(['✨'], 2);
+    if (mood === 'pet') buddyFx(['💖', '💗', '💕'], 5);
+    if (mood === 'think') buddyFx(['❔'], 1);
+  }
+  function buddyFx(icons, n) {
+    const fx = document.getElementById('buddyFx'); if (!fx || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    for (let i = 0; i < n; i++) { const e = document.createElement('i'); e.textContent = icons[i % icons.length]; e.style.setProperty('--x', `${Math.round((Math.random() - .3) * 70)}px`); e.style.setProperty('--d', `${(i * .07).toFixed(2)}s`); fx.appendChild(e); setTimeout(() => e.remove(), 1500); }
+  }
+  function buddySay(text, mood) {
+    const b = buddy(), bubble = document.getElementById('buddyBubble'); if (!b || !bubble || !buddyOn()) return;
+    bubble.textContent = text; bubble.hidden = false; bubble.classList.remove('is-visible'); void bubble.offsetWidth; bubble.classList.add('is-visible');
+    clearTimeout(buddyBubbleTimer); buddyBubbleTimer = setTimeout(() => { bubble.classList.remove('is-visible'); setTimeout(() => { bubble.hidden = true; }, 250); }, Math.max(2600, text.length * 75));
+    if (mood) buddyMood(mood);
+  }
+  function buddyTalking(on) { buddy()?.classList.toggle('is-talking', !!on && buddyOn()); }
+  // A comment only now and then, so Iro never nags.
+  function remark(text, mood, chance = 1) {
+    const now = Date.now(); if (now - lastRemark < 9000 || Math.random() > chance) { if (mood) buddyMood(mood); return; }
+    lastRemark = now; buddySay(text, mood); say(text);
+  }
+  function buddyReact(kind) {
+    if (!buddyOn()) return;
+    const pick = a => a[Math.floor(Math.random() * a.length)];
+    if (kind === 'undo') remark(pick(['Oops! That’s okay.', 'No problem, let’s try again!', 'Undo is magic!']), 'wiggle', .35);
+    if (kind === 'clear') remark(pick(['A fresh new page!', 'Let’s make something new!']), 'hop', .7);
+    if (kind === 'stroke') remark(pick(['Ooh, pretty!', 'I love that color!', 'You’re a real artist!', 'So creative!', 'Wow, look at that!', 'Keep going, it looks great!']), 'happy', .12);
+  }
+  // Context tips when Iro is tapped: helpful, never bossy.
+  function buddyTip() {
+    const tips = [];
+    if (game) tips.push(`Find the glowing part and color it ${game.want}!`);
+    if (state.pageId) tips.push('Tap a shape with the paint bucket to fill it.', 'Try the 🎯 game! I’ll ask you for colors.', 'Brushes stay inside the lines on coloring pages.');
+    else tips.push('Tap the book to find coloring pages!', 'Try the rainbow brush!', 'Stamps are fun! Tap the star.');
+    if (state.tool === 'fill') tips.push('Try stripes or dots on the paint bucket!');
+    if (state.tool === 'stamp') tips.push('Tap anywhere to stamp!');
+    tips.push('You’re doing great!', 'Every picture you make is special.', 'Let’s make something happy together!', 'Hold me for a hug!');
+    const t = tips[tipIndex++ % tips.length]; buddySay(t, 'hop'); say(t);
+  }
+  function wakeBuddy(quiet) {
+    clearTimeout(buddyIdleTimer); buddyIdleTimer = setTimeout(sleepBuddy, 45000);
+    if (!asleep) return; asleep = false; buddy()?.classList.remove('is-asleep');
+    if (!quiet) { buddySay('Oh! Hi again!', 'hop'); say('Oh! Hi again!'); }
+  }
+  function sleepBuddy() { if (!buddyOn() || state.drawing || game) { wakeBuddy(true); return; } asleep = true; buddy()?.classList.add('is-asleep'); }
+  function buddyNoticeDraw(event) {
+    const b = buddy(); if (!b || !buddyOn()) return;
+    wakeBuddy(true);
+    const r = b.getBoundingClientRect(), dx = event.clientX - (r.left + r.width / 2), dy = event.clientY - (r.top + r.height / 2);
+    b.style.setProperty('--lean', `${Math.max(-10, Math.min(10, dx / 30)).toFixed(1)}deg`);
+    b.classList.toggle('is-near', Math.hypot(dx, dy) < 140);
+    document.body.classList.add('is-drawing-now');
+  }
+  function buddyDrawEnd() { document.body.classList.remove('is-drawing-now'); buddy()?.classList.remove('is-near'); state.strokeCount = (state.strokeCount || 0) + 1; if (state.strokeCount % 6 === 0) buddyReact('stroke'); }
+  function bindBuddy() {
+    const b = buddy(); if (!b) return;
+    document.getElementById('buddyToggle')?.addEventListener('click', () => { state.settings.buddy = state.settings.buddy === false; updateSettingsUI(); savePreferences(); if (buddyOn()) { buddySay('Hi! I’m back!', 'party'); say('Hi! I’m back!'); } });
+    let held = false;
+    b.addEventListener('pointerdown', e => { e.preventDefault(); held = false; holdTimer = setTimeout(() => { held = true; buddyMood('pet', 1400); const t = ['That tickles!', 'Aww, a hug! Thank you!', 'You’re my best friend!'][Math.floor(Math.random() * 3)]; buddySay(t); say(t); haptic([10, 30, 10]); }, 550); });
+    const end = () => { clearTimeout(holdTimer); };
+    b.addEventListener('pointerup', () => { end(); if (!held) { if (asleep) wakeBuddy(); else buddyTip(); } });
+    b.addEventListener('pointerleave', end); b.addEventListener('pointercancel', end);
+    b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); buddyTip(); } });
+    ['pointerdown', 'keydown'].forEach(t => window.addEventListener(t, e => { if (!b.contains(e.target)) wakeBuddy(true); }, { passive: true }));
+    wakeBuddy(true);
+    setTimeout(() => { if (buddyOn() && !document.getElementById('pagesPanel')?.classList.contains('is-open')) buddyMood('hop'); }, 900);
   }
 
   initialize();
