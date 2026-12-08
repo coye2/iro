@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
   <meta name="theme-color" content="#ffffff" />
-  <meta name="description" content="Iro (いろ) — a little world of color. A private, offline drawing studio for kids." />
+  <meta name="description" content="Iro (いろ) — your little art buddy. A private, offline drawing and coloring studio for kids." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Iro" />
@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div id="splash" class="splash" aria-hidden="true"><img src="icons/mascot.png" alt="" width="180" height="161" /><strong>Iro</strong><span>いろ · A little world of color</span></div>
+  <div id="splash" class="splash" aria-hidden="true"><img src="icons/mascot.png" alt="" width="180" height="161" /><strong>Iro</strong><span>いろ · Your little art buddy</span></div>
   <div id="app" class="app-shell">
     <header class="topbar" aria-label="Color controls">
       <button id="paletteButton" class="round-button palette-button" aria-label="Choose a color palette" title="Color palettes">
@@ -30,6 +30,7 @@
       <div class="canvas-frame" id="canvasFrame">
         <canvas id="backgroundCanvas" aria-hidden="true"></canvas>
         <canvas id="drawingCanvas" aria-label="Drawing canvas"></canvas>
+        <canvas id="lineCanvas" aria-hidden="true"></canvas>
         <div id="emptyHint" class="empty-hint" aria-hidden="true">
           <span class="hint-hand">☝️</span>
           <span class="hint-spark">✨</span>
@@ -39,6 +40,7 @@
       </div>
 
       <aside class="side-actions" aria-label="Drawing actions">
+        <button id="pagesButton" class="action-button pages-action" aria-label="Coloring pages" title="Coloring pages"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5Z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5Z"/></svg></button>
         <button id="galleryButton" class="action-button gallery-action" aria-label="My pictures" title="My pictures">🖼️</button>
         <button id="backgroundButton" class="action-button background-action" aria-label="Choose background" title="Backgrounds">🌄</button>
         <button id="symmetryButton" class="action-button symmetry-action" aria-label="Drawing symmetry" title="Magic symmetry"><span id="symmetryButtonIcon">🦋</span></button>
@@ -158,8 +160,18 @@
     </div>
   </section>
 
+  <section id="pagesPanel" class="screen-panel pages-panel" aria-label="Coloring pages" aria-hidden="true">
+    <header class="screen-header"><button class="screen-back" data-close-panel="pagesPanel" aria-label="Back">‹</button><div class="pages-hello"><img src="icons/mascot.png" alt="" width="54" height="48"><span id="pagesHello">What shall we color?</span></div><span class="screen-header-spacer"></span></header>
+    <div class="pages-body">
+      <div id="pageCats" class="page-cats" role="group" aria-label="Page types"></div>
+      <div id="pageGrid" class="page-grid"></div>
+    </div>
+  </section>
+
+  <div id="mascotCard" class="mascot-card" aria-live="polite" hidden><img src="icons/mascot.png" alt="" width="64" height="57"><strong id="mascotText">You did it!</strong></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
+  <script src="pages.js" defer></script>
   <script src="app.js" defer></script>
 </body>
 </html>

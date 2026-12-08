@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Iro",
   "short_name": "Iro",
-  "description": "Iro (いろ) — a little world of color. A private, offline drawing studio for kids with magic brushes, stamps, backgrounds, kaleidoscope drawing, a local gallery and animated replay.",
+  "description": "Iro (いろ) — your little art buddy. A private, offline drawing and coloring studio for kids with coloring pages, magic brushes, stamps, backgrounds, kaleidoscope drawing, a local gallery and animated replay.",
   "categories": ["kids", "education", "entertainment"],
   "start_url": "./",
   "scope": "./",

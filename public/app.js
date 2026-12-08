@@ -107,6 +107,8 @@
   };
 
   const KEYS = { current: 'iro-current-id', prefs: 'iro-prefs', migrated: 'iro-storage-migrated-v1' };
+  const lineCanvas = document.getElementById('lineCanvas');
+  const lineCtx = lineCanvas.getContext('2d', { willReadFrequently: true });
   const LEGACY_KEYS = { current: 'scribble-spark-current-id', prefs: 'scribble-spark-prefs' };
 
   async function initialize() {
@@ -131,7 +133,9 @@
 
     registerServiceWorker();
     bindBackup();
+    bindPages();
     hideSplash();
+    maybeWelcome();
   }
 
   // ---- Iro additions -------------------------------------------------
@@ -445,7 +449,9 @@
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     renderBackground();
     clearDrawingSurface(rect.width, rect.height);
-    if (snapshot) ctx.drawImage(snapshot,0,0,snapshot.width,snapshot.height,0,0,oldW,oldH); // keep the drawing at its own size, never stretched
+    [lineCanvas].forEach(item => { item.width = canvas.width; item.height = canvas.height; });
+    const oldBox = state.pageBox; if (state.pageId) { state.pageBox = pageBoxFor(rect.width, rect.height); renderLines(); }
+    if (snapshot) { if (state.pageId && oldBox) drawMapped(snapshot, oldW, oldH, oldBox); else ctx.drawImage(snapshot,0,0,snapshot.width,snapshot.height,0,0,oldW,oldH); } // keep the drawing at its own size, never stretched
   }
 
   function renderBackground() {
@@ -527,7 +533,7 @@
 
     if (state.tool==='fill') { drawFill(point); finishAction(); return; }
     if (state.tool==='stamp') { drawStamp(point); finishAction(); return; }
-    drawDot(point);
+    beginRegionClip(point); drawDot(point); trackClip(point); scheduleRegionClip();
   }
 
   function onPointerMove(event) {
@@ -536,14 +542,15 @@
     const events=typeof event.getCoalescedEvents==='function'?event.getCoalescedEvents():[event];
     for (const subEvent of events) {
       const point=pointFromEvent(subEvent); if (distance(state.lastPoint,point)<.35) continue;
-      drawSegment(state.lastPoint,point); state.lastPoint=point; state.currentAction?.points.push(normalizePoint(point));
+      drawSegment(state.lastPoint,point); trackClip(point); state.lastPoint=point; state.currentAction?.points.push(normalizePoint(point));
     }
+    scheduleRegionClip();
     showBrushBubble(event.clientX,event.clientY,state.lastPoint.pressure);
   }
 
   function onPointerUp(event) {
     if (!state.drawing||event.pointerId!==state.pointerId) return;
-    event.preventDefault(); state.drawing=false; state.pointerId=null; hideBrushBubble(); finishAction();
+    event.preventDefault(); state.drawing=false; state.pointerId=null; hideBrushBubble(); endRegionClip(); finishAction();
   }
 
   function transformPoint(point, transform) {
@@ -576,7 +583,7 @@
     if (state.tool==='rainbow'||state.tool==='galaxy') state.rainbowHue=(state.rainbowHue+Math.max(4,distance(from,to)*.9))%360;
   }
 
-  function drawFill(point) { for (const transform of getTransforms()) { const p=transformPoint(point,transform); floodFill(p.x,p.y,state.color); } }
+  function drawFill(point) { if (state.pageId && state.regions) { fillRegion(point, state.color); return; } for (const transform of getTransforms()) { const p=transformPoint(point,transform); floodFill(p.x,p.y,state.color); } }
   function drawStamp(point) { for (const transform of getTransforms()) { const p=transformPoint(point,transform); drawStampAt(p.x,p.y); } }
 
   function drawDotAt(point,hue) {
@@ -735,7 +742,7 @@
     const file=new File([blob],`iro-${Date.now()}.png`,{type:'image/png'});
     try { if(navigator.canShare?.({files:[file]}))await navigator.share({files:[file],title:'My Drawing'});else{const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=file.name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}showToast('🖼️💖');playSound('save');haptic([20,40,20]);celebrate(24);await saveCurrentArtwork(true); } catch(error){if(error?.name!=='AbortError')showToast('💾');}
   }
-  function createCompositeCanvas(maxWidth=0) { const sourceW=canvas.width,sourceH=canvas.height,scale=maxWidth&&sourceW>maxWidth?maxWidth/sourceW:1,out=document.createElement('canvas');out.width=Math.max(1,Math.round(sourceW*scale));out.height=Math.max(1,Math.round(sourceH*scale));const outCtx=out.getContext('2d');outCtx.drawImage(backgroundCanvas,0,0,out.width,out.height);outCtx.drawImage(canvas,0,0,out.width,out.height);return out; }
+  function createCompositeCanvas(maxWidth=0) { const sourceW=canvas.width,sourceH=canvas.height,scale=maxWidth&&sourceW>maxWidth?maxWidth/sourceW:1,out=document.createElement('canvas');out.width=Math.max(1,Math.round(sourceW*scale));out.height=Math.max(1,Math.round(sourceH*scale));const outCtx=out.getContext('2d');outCtx.drawImage(backgroundCanvas,0,0,out.width,out.height);outCtx.drawImage(canvas,0,0,out.width,out.height);if(state.pageId)outCtx.drawImage(lineCanvas,0,0,out.width,out.height);return out; }
 
   function queueArtworkSave(){clearTimeout(state.saveTimer);state.saveTimer=setTimeout(()=>saveCurrentArtwork(false),420);}
   async function saveCurrentArtwork(force=false) {
@@ -743,7 +750,7 @@
     const hasContent=canvasHasContent();if(!hasContent&&!state.currentArtworkId&&!force)return null;
     if(!state.currentArtworkId){state.currentArtworkId=`art-${Date.now()}-${Math.random().toString(36).slice(2,8)}`;localStorage.setItem(KEYS.current,state.currentArtworkId);}
     const existing=await dbGet(state.currentArtworkId).catch(()=>null),now=Date.now();
-    const item={id:state.currentArtworkId,createdAt:existing?.createdAt||now,updatedAt:now,backgroundId:state.backgroundId,drawingData:canvas.toDataURL('image/png'),previewData:createCompositeCanvas(360).toDataURL('image/jpeg',.84),actions:state.actions.slice(0,state.visibleActionCount)};
+    const item={id:state.currentArtworkId,createdAt:existing?.createdAt||now,updatedAt:now,backgroundId:state.backgroundId,pageId:state.pageId||null,pageBox:state.pageId?{...state.pageBox,w:state.cssW,h:state.cssH}:null,drawingData:canvas.toDataURL('image/png'),previewData:createCompositeCanvas(360).toDataURL('image/jpeg',.84),actions:state.actions.slice(0,state.visibleActionCount)};
     await dbPut(item).catch(()=>{});return item;
   }
 
@@ -754,8 +761,8 @@
     items.forEach(item=>{const button=document.createElement('button');button.className='gallery-card';button.type='button';button.setAttribute('aria-label','Open picture');button.innerHTML=`<img src="${item.previewData}" alt=""><span class="gallery-card-badge">${item.id===state.currentArtworkId?'✨':'✏️'}</span>`;button.addEventListener('click',()=>loadArtwork(item));galleryGrid.appendChild(button);});
   }
   async function newArtwork(){await saveCurrentArtwork(false);resetDrawingState();closePanel('galleryPanel');showToast('✨🖼️');playSound('magic');haptic(18);}
-  function resetDrawingState(){state.currentArtworkId=null;localStorage.removeItem(KEYS.current);state.backgroundId='paper';state.actions=[];state.visibleActionCount=0;state.history=[];state.historyIndex=-1;clearDrawingSurface();renderBackground();state.canvasHasDrawing=false;emptyHint.classList.remove('is-hidden');pushHistory(0);renderBackgrounds();savePreferences();}
-  async function loadArtwork(item){await saveCurrentArtwork(false);state.currentArtworkId=item.id;localStorage.setItem(KEYS.current,item.id);state.backgroundId=item.backgroundId||'paper';state.actions=Array.isArray(item.actions)?item.actions:[];state.visibleActionCount=state.actions.length;renderBackground();renderBackgrounds();await restoreSnapshot(item.drawingData);state.canvasHasDrawing=canvasHasContent();emptyHint.classList.toggle('is-hidden',state.canvasHasDrawing);state.history=[];state.historyIndex=-1;pushHistory(state.visibleActionCount);closePanel('galleryPanel');showToast('🖼️✨');playSound('magic');haptic(15);}
+  function resetDrawingState(){setPage(null);state.currentArtworkId=null;localStorage.removeItem(KEYS.current);state.backgroundId='paper';state.actions=[];state.visibleActionCount=0;state.history=[];state.historyIndex=-1;clearDrawingSurface();renderBackground();state.canvasHasDrawing=false;emptyHint.classList.remove('is-hidden');pushHistory(0);renderBackgrounds();savePreferences();}
+  async function loadArtwork(item){await saveCurrentArtwork(false);state.currentArtworkId=item.id;localStorage.setItem(KEYS.current,item.id);state.backgroundId=item.backgroundId||'paper';state.actions=Array.isArray(item.actions)?item.actions:[];state.visibleActionCount=state.actions.length;renderBackground();renderBackgrounds();await setPage(item.pageId||null);await restoreArtworkImage(item);state.canvasHasDrawing=canvasHasContent();emptyHint.classList.toggle('is-hidden',state.canvasHasDrawing||!!state.pageId);state.history=[];state.historyIndex=-1;pushHistory(state.visibleActionCount);closePanel('galleryPanel');showToast('🖼️✨');playSound('magic');haptic(15);}
 
   async function renderParentPanel(){const items=await getArtworks();artworkCount.textContent=String(items.length);parentArtworkGrid.innerHTML='';items.forEach(item=>{const card=document.createElement('div');card.className='parent-art-card';card.innerHTML=`<img src="${item.previewData}" alt=""><button class="parent-delete-button" type="button" aria-label="Delete picture">🗑️</button>`;const button=card.querySelector('button');button.addEventListener('click',()=>deleteArtworkWithConfirm(item.id,button));parentArtworkGrid.appendChild(card);});}
   async function deleteArtworkWithConfirm(id,button){const expiry=state.pendingDelete.get(id)||0;if(Date.now()<expiry){await dbDelete(id);state.pendingDelete.delete(id);if(state.currentArtworkId===id)resetDrawingState();await renderParentPanel();await renderGallery();playSound('clear');haptic(20);return;}state.pendingDelete.set(id,Date.now()+2500);button.textContent='✅';setTimeout(()=>{if(state.pendingDelete.get(id)&&Date.now()>=state.pendingDelete.get(id)){state.pendingDelete.delete(id);button.textContent='🗑️';}},2600);}
@@ -784,7 +791,7 @@
     if(legacy){if(legacy.trim().startsWith('{')){try{legacy=JSON.parse(legacy).drawing||'';}catch(_){legacy='';}}if(legacy.startsWith('data:image/')){await restoreSnapshot(legacy);state.canvasHasDrawing=canvasHasContent();emptyHint.classList.toggle('is-hidden',state.canvasHasDrawing);pushHistory(0);queueArtworkSave();return true;}}
     return false;
   }
-  async function loadArtworkAtStartup(item){state.currentArtworkId=item.id;state.backgroundId=item.backgroundId||state.backgroundId;state.actions=Array.isArray(item.actions)?item.actions:[];state.visibleActionCount=state.actions.length;renderBackground();renderBackgrounds();await restoreSnapshot(item.drawingData);state.canvasHasDrawing=canvasHasContent();emptyHint.classList.toggle('is-hidden',state.canvasHasDrawing);state.history=[];state.historyIndex=-1;pushHistory(state.visibleActionCount);}
+  async function loadArtworkAtStartup(item){state.currentArtworkId=item.id;state.backgroundId=item.backgroundId||state.backgroundId;state.actions=Array.isArray(item.actions)?item.actions:[];state.visibleActionCount=state.actions.length;renderBackground();renderBackgrounds();await setPage(item.pageId||null);await restoreArtworkImage(item);state.canvasHasDrawing=canvasHasContent();emptyHint.classList.toggle('is-hidden',state.canvasHasDrawing||!!state.pageId);state.history=[];state.historyIndex=-1;pushHistory(state.visibleActionCount);}
 
   function canvasHasContent(){const sample=document.createElement('canvas');sample.width=28;sample.height=28;const sctx=sample.getContext('2d',{willReadFrequently:true});sctx.clearRect(0,0,28,28);sctx.drawImage(canvas,0,0,28,28);const pixels=sctx.getImageData(0,0,28,28).data;for(let i=3;i<pixels.length;i+=4)if(pixels[i]>6)return true;return false;}
 
@@ -808,6 +815,194 @@
   function sizeEmoji(size){return size<6?'•':size<15?'●':size<28?'⬤':'🔵';}
   function colorDistance(a,b){return Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])+Math.abs(a[2]-b[2])+Math.abs(a[3]-b[3]);}
   function hexToRgba(hex){const normalized=hex.replace('#',''),value=parseInt(normalized.length===3?normalized.split('').map(c=>c+c).join(''):normalized,16);return[(value>>16)&255,(value>>8)&255,value&255,255];}
+
+  // ---- Coloring pages ---------------------------------------------------
+  // Line art sits on its own canvas above the paint. A region map (one label per
+  // closed area) makes tap-to-fill exact, and keeps brush strokes inside the area
+  // they started in.
+  const PAGES = Array.isArray(window.IRO_PAGES) ? window.IRO_PAGES : [];
+  const PAGE_CATS = [['all','All'],['animals','Animals'],['ocean','Ocean'],['dinosaurs','Dinosaurs'],['space','Space'],['vehicles','Vehicles'],['nature','Nature'],['fantasy','Fantasy'],['food','Food'],['seasonal','Seasons'],['letters','Letters & numbers'],['patterns','Patterns']];
+  const LINE_COLOR = '#1f1a33', LINE_WIDTH = { 1: 7, 2: 5.5, 3: 4 };
+  let pageCat = 'all', lineJob = 0, clip = null, clipFrame = 0;
+  const maskCanvas = document.createElement('canvas'), maskCtx = maskCanvas.getContext('2d');
+  const beforeCanvas = document.createElement('canvas'), beforeCtx = beforeCanvas.getContext('2d');
+  const scratchCanvas = document.createElement('canvas'), scratchCtx = scratchCanvas.getContext('2d');
+
+  function pageSvg(page, forThumb) {
+    const w = LINE_WIDTH[page.level] || 6;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="${forThumb ? 200 : 1200}" height="${forThumb ? 200 : 1200}"><g fill="none" stroke="${LINE_COLOR}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round">${page.body}</g></svg>`;
+  }
+  const pageUrl = (page, thumb) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(pageSvg(page, thumb));
+  function pageBoxFor(w, h) { const pad = Math.min(w, h) * 0.05, s = Math.min(w, h) - pad * 2; return { x: (w - s) / 2, y: (h - s) / 2, s }; }
+
+  async function setPage(id) {
+    const page = id ? PAGES.find(p => p.id === id) : null;
+    state.pageId = page ? page.id : null; state.completedShown = false; state.regions = null;
+    frame.classList.toggle('is-coloring', !!page);
+    if (!page) { lineCtx.setTransform(1,0,0,1,0,0); lineCtx.clearRect(0,0,lineCanvas.width,lineCanvas.height); return; }
+    state.pageBox = pageBoxFor(state.cssW, state.cssH);
+    emptyHint.classList.add('is-hidden');
+    await renderLines();
+  }
+
+  function renderLines() {
+    const page = PAGES.find(p => p.id === state.pageId); if (!page) return Promise.resolve();
+    const job = ++lineJob;
+    return new Promise(resolve => {
+      const img = new Image();
+      img.onload = () => {
+        if (job !== lineJob) return resolve();
+        const dpr = state.dpr || 1, b = state.pageBox;
+        lineCtx.setTransform(1,0,0,1,0,0); lineCtx.clearRect(0,0,lineCanvas.width,lineCanvas.height);
+        lineCtx.drawImage(img, Math.round(b.x * dpr), Math.round(b.y * dpr), Math.round(b.s * dpr), Math.round(b.s * dpr));
+        buildRegions(); resolve();
+      };
+      img.onerror = () => resolve();
+      img.src = pageUrl(page, false);
+    });
+  }
+
+  function buildRegions() {
+    const W = lineCanvas.width, H = lineCanvas.height; if (!W || !H) return;
+    const alpha = lineCtx.getImageData(0,0,W,H).data, n = W * H;
+    const labels = new Int32Array(n); // 0 = line, >0 = area
+    for (let i = 0; i < n; i++) if (alpha[i * 4 + 3] >= 128) labels[i] = -1;
+    const info = [null]; let next = 1; const stack = [];
+    for (let start = 0; start < n; start++) {
+      if (labels[start] !== 0) continue;
+      const L = next++; let count = 0, x0 = W, y0 = H, x1 = 0, y1 = 0; stack.push(start); labels[start] = L;
+      while (stack.length) {
+        const i = stack.pop(), x = i % W, y = (i - x) / W; count++;
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        if (x > 0 && labels[i - 1] === 0) { labels[i - 1] = L; stack.push(i - 1); }
+        if (x < W - 1 && labels[i + 1] === 0) { labels[i + 1] = L; stack.push(i + 1); }
+        if (y > 0 && labels[i - W] === 0) { labels[i - W] = L; stack.push(i - W); }
+        if (y < H - 1 && labels[i + W] === 0) { labels[i + W] = L; stack.push(i + W); }
+      }
+      info.push({ count, x0, y0, x1, y1, seed: start, edge: x0 === 0 || y0 === 0 || x1 === W - 1 || y1 === H - 1 });
+    }
+    for (let i = 0; i < n; i++) if (labels[i] < 0) labels[i] = 0;
+    const box = state.pageBox, dpr = state.dpr || 1, minArea = (box.s * dpr) ** 2 * 0.0008;
+    state.regions = { W, H, labels, info, colorable: info.map((r, L) => L && !r.edge && r.count >= minArea ? L : 0).filter(Boolean) };
+  }
+
+  if (location.hostname === 'localhost') window.__iroRegions = () => state.regions && state.regions.colorable.map(L => { const r = state.regions.info[L], d = state.dpr || 1; return [r.count, Math.round(r.x0 / d), Math.round(r.y0 / d)]; });
+  function labelAt(point) {
+    const R = state.regions; if (!R) return 0;
+    const dpr = state.dpr || 1, px = Math.floor(point.x * dpr), py = Math.floor(point.y * dpr);
+    const at = (x, y) => (x < 0 || y < 0 || x >= R.W || y >= R.H) ? 0 : R.labels[y * R.W + x];
+    let L = at(px, py); if (L) return L;
+    for (let r = 1; r <= Math.ceil(10 * dpr); r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; L = at(px + dx, py + dy); if (L) return L;
+    }
+    return 0;
+  }
+
+  function fillRegion(point, hex) {
+    const R = state.regions, L = labelAt(point); if (!L) return;
+    if (R.info[L].edge) { if (!state.replaying) showToast('👆 🐱'); return; } // the space around the picture stays clear
+    const r = R.info[L], w = r.x1 - r.x0 + 1, h = r.y1 - r.y0 + 1;
+    const img = ctx.getImageData(r.x0, r.y0, w, h), d = img.data, c = hexToRgba(hex);
+    for (let y = 0; y < h; y++) { const row = (r.y0 + y) * R.W + r.x0; for (let x = 0; x < w; x++) if (R.labels[row + x] === L) { const k = (y * w + x) * 4; d[k] = c[0]; d[k + 1] = c[1]; d[k + 2] = c[2]; d[k + 3] = 255; } }
+    ctx.putImageData(img, r.x0, r.y0);
+    if (!state.replaying) setTimeout(checkCompletion, 30);
+  }
+
+  // Brush strokes in coloring mode: keep what was there outside the start area,
+  // and the new stroke only inside it.
+  function beginRegionClip(point) {
+    clip = null; const R = state.regions; if (!state.pageId || !R) return;
+    const L = labelAt(point); if (!L) return;
+    const W = R.W, H = R.H;
+    [maskCanvas, beforeCanvas, scratchCanvas].forEach(c => { if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } });
+    maskCtx.clearRect(0,0,W,H);
+    const r = R.info[L], w = r.x1 - r.x0 + 1, h = r.y1 - r.y0 + 1, m = maskCtx.createImageData(w, h);
+    for (let y = 0; y < h; y++) { const row = (r.y0 + y) * W + r.x0; for (let x = 0; x < w; x++) if (R.labels[row + x] === L) m.data[(y * w + x) * 4 + 3] = 255; }
+    maskCtx.putImageData(m, r.x0, r.y0);
+    beforeCtx.clearRect(0,0,W,H); beforeCtx.drawImage(canvas, 0, 0);
+    clip = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity, all: state.symmetry && state.symmetry !== 'none' };
+  }
+  function trackClip(point) {
+    if (!clip) return; const dpr = state.dpr || 1, pad = (state.size * 4 + 40) * dpr;
+    clip.x0 = Math.min(clip.x0, point.x * dpr - pad); clip.y0 = Math.min(clip.y0, point.y * dpr - pad);
+    clip.x1 = Math.max(clip.x1, point.x * dpr + pad); clip.y1 = Math.max(clip.y1, point.y * dpr + pad);
+  }
+  function applyRegionClip() {
+    if (!clip) return; const W = canvas.width, H = canvas.height;
+    const x = clip.all ? 0 : Math.max(0, Math.floor(clip.x0)), y = clip.all ? 0 : Math.max(0, Math.floor(clip.y0));
+    const w = (clip.all ? W : Math.min(W, Math.ceil(clip.x1))) - x, h = (clip.all ? H : Math.min(H, Math.ceil(clip.y1))) - y;
+    if (w <= 0 || h <= 0) return;
+    scratchCtx.globalCompositeOperation = 'copy'; scratchCtx.drawImage(canvas, x, y, w, h, x, y, w, h);
+    scratchCtx.globalCompositeOperation = 'destination-in'; scratchCtx.drawImage(maskCanvas, x, y, w, h, x, y, w, h);
+    scratchCtx.globalCompositeOperation = 'source-over';
+    ctx.save(); ctx.setTransform(1,0,0,1,0,0);
+    ctx.clearRect(x, y, w, h); ctx.drawImage(beforeCanvas, x, y, w, h, x, y, w, h);
+    ctx.globalCompositeOperation = 'destination-out'; ctx.drawImage(maskCanvas, x, y, w, h, x, y, w, h);
+    ctx.globalCompositeOperation = 'source-over'; ctx.drawImage(scratchCanvas, x, y, w, h, x, y, w, h);
+    ctx.restore();
+  }
+  function scheduleRegionClip() { if (!clip || clipFrame) return; clipFrame = requestAnimationFrame(() => { clipFrame = 0; applyRegionClip(); }); }
+  function endRegionClip() { if (!clip) return; cancelAnimationFrame(clipFrame); clipFrame = 0; applyRegionClip(); clip = null; }
+
+  function drawMapped(image, srcW, srcH, from) {
+    const to = state.pageBox, k = to.s / from.s;
+    ctx.drawImage(image, 0, 0, image.width, image.height, to.x - from.x * k, to.y - from.y * k, srcW * k, srcH * k);
+  }
+  function restoreArtworkImage(item) {
+    if (!item.pageId || !item.pageBox || !state.pageBox) return restoreSnapshot(item.drawingData);
+    return new Promise(resolve => { const img = new Image(); img.onload = () => { clearDrawingSurface(); drawMapped(img, item.pageBox.w, item.pageBox.h, item.pageBox); resolve(); }; img.onerror = resolve; img.src = item.drawingData; });
+  }
+
+  function checkCompletion() {
+    const R = state.regions; if (!R || state.completedShown || !R.colorable.length) return;
+    // Finished when most of the picture's area has color, so a missed whisker gap doesn't count against anyone.
+    let done = 0, total = 0, big = 0, bigDone = 0;
+    const all = R.colorable.reduce((n, L) => n + R.info[L].count, 0);
+    for (const L of R.colorable) {
+      const r = R.info[L], s = r.seed, x = s % R.W, y = (s - x) / R.W, painted = ctx.getImageData(x, y, 1, 1).data[3] > 20;
+      total += r.count; if (painted) done += r.count;
+      if (r.count >= all * 0.02) { big++; if (painted) bigDone++; }
+    }
+    if (total && done / total >= 0.88 && bigDone >= Math.min(3, big) && bigDone / big >= 0.8) { state.completedShown = true; cheer('You did it!'); celebrate(22); playSound('magic'); haptic([20, 40, 20]); }
+  }
+
+  function cheer(text) {
+    const card = document.getElementById('mascotCard'); if (!card) return;
+    document.getElementById('mascotText').textContent = text;
+    card.hidden = false; requestAnimationFrame(() => card.classList.add('is-visible'));
+    clearTimeout(state.cheerTimer);
+    state.cheerTimer = setTimeout(() => { card.classList.remove('is-visible'); setTimeout(() => { card.hidden = true; }, 300); }, 2600);
+  }
+
+  function renderPages() {
+    document.getElementById('pageCats').innerHTML = PAGE_CATS.filter(([id]) => id === 'all' || PAGES.some(p => p.cat === id))
+      .map(([id, name]) => `<button type="button" class="page-cat" data-cat="${id}" aria-pressed="${id === pageCat}">${name}</button>`).join('');
+    const list = PAGES.filter(p => pageCat === 'all' || p.cat === pageCat);
+    const blank = pageCat === 'all' ? `<button type="button" class="page-card page-blank" data-page=""><span class="page-thumb"><span>+</span></span><b>Blank page</b><small>Draw anything</small></button>` : '';
+    document.getElementById('pageGrid').innerHTML = blank + list.map(p => `<button type="button" class="page-card" data-page="${p.id}"><span class="page-thumb"><img src="${pageUrl(p, true)}" alt="" loading="lazy" width="200" height="200"></span><b>${p.title}</b><small class="level-${p.level}">${['Easy','Medium','Detailed'][p.level - 1]}</small></button>`).join('');
+  }
+  function openPages(greeting) {
+    document.getElementById('pagesHello').textContent = greeting || 'What shall we color?';
+    renderPages(); openPanel('pagesPanel'); playSound('tap'); haptic(10);
+  }
+  async function openPage(id) {
+    await saveCurrentArtwork(false);
+    resetDrawingState();
+    if (id) { state.backgroundId = 'paper'; renderBackground(); renderBackgrounds(); await setPage(id); if (state.tool !== 'fill') selectTool('fill', false); }
+    closePanel('pagesPanel');
+    const page = PAGES.find(p => p.id === id);
+    if (page) cheer(page.level === 1 ? 'Tap a shape to color it!' : 'Tap to fill, or color with a brush!');
+  }
+  function bindPages() {
+    document.getElementById('pagesButton')?.addEventListener('click', () => openPages());
+    document.getElementById('pageCats').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (!b) return; pageCat = b.dataset.cat; renderPages(); });
+    document.getElementById('pageGrid').addEventListener('click', e => { const b = e.target.closest('[data-page]'); if (b) openPage(b.dataset.page || null); });
+  }
+  async function maybeWelcome() {
+    try { if (localStorage.getItem('iro-welcomed')) return; localStorage.setItem('iro-welcomed', '1'); } catch (_) { return; }
+    const items = await getArtworks();
+    if (!items.length && !state.canvasHasDrawing) setTimeout(() => openPages('Hi! I’m Iro. Let’s color together!'), 700);
+  }
 
   initialize();
 })();

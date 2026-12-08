@@ -228,3 +228,70 @@ body.is-replaying .topbar,body.is-replaying .size-strip,body.is-replaying .tool-
 @keyframes iro-bob { from { transform: translateY(0) rotate(-2deg); } to { transform: translateY(-8px) rotate(2deg); } }
 .backup-button { background: linear-gradient(145deg,#fff8fc,#edf8ff) !important; color: var(--ink) !important; }
 @media (prefers-reduced-motion: reduce) { .splash img { animation: none; } .splash { transition: none; } }
+
+/* ===== Iro design ===================================================
+   Clean white, one soft violet accent, pastel tints only where they mean
+   something. Rings sit inside buttons so nothing gets cut off at an edge. */
+:root { --ink: #231d3a; --ink-2: #6e6788; --line: #ece8f4; --tint: #f6f4fb; --accent: #7b5cf0; --accent-soft: #efeafe; --surface: #fff; --shadow: 0 1px 2px rgba(35,29,58,.06), 0 6px 18px rgba(35,29,58,.07); }
+body { background: #fff; color: var(--ink); }
+.topbar, .tool-dock, .size-strip { background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow); backdrop-filter: none; }
+.topbar { border-radius: 24px; }
+.palette-button { background: var(--accent); }
+.rainbow-button { background: var(--tint); }
+.swatches { padding: 6px 4px; gap: 8px; }
+.swatch { border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(35,29,58,.12); }
+.swatch.is-selected { transform: none; box-shadow: 0 0 0 1px rgba(35,29,58,.12), 0 0 0 4px #fff, 0 0 0 6px var(--ink); }
+.canvas-frame { border-radius: 24px; box-shadow: 0 0 0 1px var(--line), 0 10px 30px rgba(35,29,58,.08); }
+.action-button { background: #fff; color: var(--ink-2); border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(35,29,58,.05); backdrop-filter: none; }
+.action-button:not(.save-action):not(:disabled):hover { background: var(--tint); }
+.gallery-action, .background-action, .symmetry-action, .replay-action, .pages-action { background: #fff; }
+.pages-action { color: var(--accent); }
+.save-action { background: var(--accent); color: #fff; border-color: var(--accent); }
+.clear-action { color: #e0567d; }
+.size-button { background: var(--tint); }
+.size-button.is-selected { background: #fff; box-shadow: inset 0 0 0 2px var(--accent); }
+.tool-dock { padding: 8px; border-radius: 24px; scroll-padding: 8px; }
+.tool-button { background: var(--tint); transition: background .15s ease, box-shadow .15s ease; }
+.tool-button.is-selected, .rainbow-tool.is-selected { transform: none; background: #fff; box-shadow: inset 0 0 0 3px var(--current-color, var(--accent)), 0 4px 12px rgba(35,29,58,.12); }
+.replay-badge[hidden] { display: none; }
+.empty-hint::before { background: var(--tint); box-shadow: none; }
+.bottom-sheet { border-radius: 28px; box-shadow: 0 -2px 0 var(--line), 0 24px 60px rgba(35,29,58,.22); }
+.sheet-handle { background: #e4dff0; }
+.sheet-back, .screen-back { background: var(--tint); color: var(--ink); box-shadow: none; font-size: 40px; }
+.sheet-title-icon, .screen-title-icon, .screen-corner-button { background: var(--tint); box-shadow: none; }
+.screen-panel { background: #fff; }
+.gallery-new-card { background: var(--accent-soft); color: var(--accent); }
+.gallery-new-card::after { content: none; }
+.gallery-card, .gallery-new-card { border: 1px solid var(--line); box-shadow: none; }
+.toast { background: rgba(35,29,58,.92); }
+
+/* Coloring pages */
+#lineCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; z-index: 2; }
+.screen-panel.pages-panel { grid-template-rows: auto 1fr; }
+.pages-hello { display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 700; font-size: 18px; text-align: left; line-height: 1.2; }
+.pages-hello img { width: 54px; height: auto; flex: none; }
+.pages-body { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding-bottom: 20px; }
+.pages-body > * { flex: none; }
+.page-cats { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 6px; scrollbar-width: none; position: sticky; top: 0; background: #fff; z-index: 2; }
+.page-cats::-webkit-scrollbar { display: none; }
+.page-cat { flex: none; min-height: 44px; padding: 0 16px; border-radius: 999px; background: var(--tint); font-weight: 700; font-size: 15px; color: var(--ink-2); }
+.page-cat[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.page-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.page-card { display: grid; gap: 2px; padding: 8px 8px 12px; border-radius: 22px; background: #fff; border: 1px solid var(--line); text-align: left; transition: transform .15s ease, box-shadow .15s ease; }
+.page-card:active { transform: scale(.97); }
+.page-card:hover { box-shadow: var(--shadow); }
+.page-thumb { display: grid; place-items: center; aspect-ratio: 1; border-radius: 16px; background: #fff; overflow: hidden; }
+.page-thumb img { width: 92%; height: auto; }
+.page-blank .page-thumb { background: var(--accent-soft); color: var(--accent); font-size: 56px; font-weight: 300; }
+.page-card b { font-size: 16px; padding: 6px 6px 0; }
+.page-card small { font-size: 13px; padding: 0 6px; color: var(--ink-2); }
+.page-card small.level-1 { color: #1f9d6b; } .page-card small.level-2 { color: #c27a00; } .page-card small.level-3 { color: #c2416b; }
+@media (min-width: 600px) { .page-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 900px) { .page-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.canvas-frame.is-coloring .empty-hint { display: none; }
+
+/* Iro cheers you on: top of the screen, never over the canvas middle */
+.mascot-card { position: fixed; z-index: 240; left: 50%; top: calc(var(--safe-top) + 12px); display: flex; align-items: center; gap: 10px; padding: 8px 18px 8px 10px; border-radius: 999px; background: #fff; border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(35,29,58,.16); font-size: 16px; pointer-events: none; opacity: 0; transform: translate(-50%, -16px); transition: opacity .25s ease, transform .3s cubic-bezier(.2,.9,.3,1.2); max-width: calc(100vw - 24px); }
+.mascot-card img { width: 46px; height: auto; flex: none; }
+.mascot-card.is-visible { opacity: 1; transform: translate(-50%, 0); }
+@media (prefers-reduced-motion: reduce) { .mascot-card { transition: opacity .2s; transform: translate(-50%, 0); } .tool-button, .page-card { transition: none; } }
