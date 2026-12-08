@@ -52,6 +52,10 @@
   const STAMP_SETS = [
     ['⭐','Favorites',['⭐','💖','🌈','🦄','🦋','🌸','☀️','🌙','🎈','👑','✨','🎀','🍓','🧁','🐶','🐱','🚀','💎','🌟','🫶']],
     ['🐶','Animals',['🐶','🐱','🐰','🐻','🐼','🐨','🦊','🐯','🦁','🐮','🐷','🐸','🐵','🐔','🐥','🦉','🐧','🦒','🐘','🦓','🦔','🐿️','🐢','🦄']],
+    ['🐄','Farm',['🐄','🐖','🐑','🐐','🐓','🐣','🦆','🐴','🐇','🐕','🐈','🚜','🌾','🥚','🌻','🏡']],
+    ['🦁','Jungle',['🦁','🐯','🐒','🦍','🦜','🐍','🐊','🦛','🦒','🐘','🦓','🦩','🐆','🦥','🌴','🍌']],
+    ['😊','Faces',['😀','😄','😆','😊','😇','🥰','😎','🤗','🤪','😜','🥳','😴','😺','😸','🙈','🌞']],
+    ['🧸','Play',['🧸','🪀','🪁','🎨','🖍️','🧩','🎲','⚽','🏀','🎾','🎯','🎵','🎸','🎹','🥁','🎺']],
     ['🐠','Ocean',['🐠','🐟','🐡','🐬','🐳','🦈','🐙','🦀','🦞','🦐','🦭','🐚','🪸','🌊','⚓']],
     ['🦋','Bugs',['🦋','🐝','🐞','🐛','🐌','🦗','🪲','🐜']],
     ['🦕','Dinos',['🦕','🦖','🐊','🐉','🥚','🌋','🌴','🦴']],
@@ -95,12 +99,13 @@
     heart: { alpha: 1, width: 1.2 }, snow: { alpha: 1, width: 1.1 }, bubble: { alpha: .8, width: 1.2 },
     confetti: { alpha: 1, width: 1.2 }, firework: { alpha: 1, width: 1.2 }, chalk: { alpha: .72, width: 1.35 },
     crayon: { alpha: .72, width: 1.35 }, sparkle: { alpha: 1, width: 1 }, spray: { alpha: .38, width: 2 },
-    eraser: { alpha: 1, width: 2.3 }
+    eraser: { alpha: 1, width: 2.3 }, glitter: { alpha: 1, width: 1.4 }, ribbon: { alpha: 1, width: 1.3 }, dots: { alpha: 1, width: 1.1 },
+    stars: { alpha: 1, width: 1.2 }, vine: { alpha: 1, width: 1.2 }, paws: { alpha: 1, width: 1.2 }, puffy: { alpha: 1, width: 1.3 }
   };
 
   const toolIcons = {
     pencil:'✏️',pen:'🖊️',marker:'🖍️',brush:'🖌️',watercolor:'💧',rainbow:'🌈',galaxy:'🌌',neon:'⚡',flower:'🌸',
-    heart:'💖',snow:'❄️',bubble:'🫧',confetti:'🎉',firework:'🎆',chalk:'🧊',crayon:'🍭',sparkle:'✨',spray:'💨',fill:'🪣',stamp:'⭐',eraser:'🧼'
+    heart:'💖',snow:'❄️',bubble:'🫧',confetti:'🎉',firework:'🎆',chalk:'🧊',crayon:'🍭',sparkle:'✨',spray:'💨',glitter:'🪩',ribbon:'🎀',dots:'🟣',stars:'🌟',vine:'🌿',paws:'🐾',puffy:'☁️',fill:'🪣',stamp:'⭐',eraser:'🧼'
   };
 
   const state = {
@@ -144,6 +149,9 @@
     registerServiceWorker();
     bindBackup();
     bindPages();
+    bindMyPages();
+    document.getElementById('fillStyles')?.addEventListener('click', e => { const b = e.target.closest('[data-fill]'); if (!b) return; state.fillStyle = b.dataset.fill; renderFillStyles(); playSound('tap'); haptic(8); showToast('🪣'); });
+    syncFillUI();
     hideSplash();
     maybeWelcome();
   }
@@ -385,6 +393,7 @@
   }
 
   function updateCurrentColorUI() {
+    if (state.tool === 'fill') setTimeout(renderFillStyles);
     document.documentElement.style.setProperty('--current-color', state.color);
     document.querySelectorAll('.size-button span').forEach(dot => {
       if (state.tool === 'rainbow') dot.style.background = 'conic-gradient(#ff3b6b,#ffd43b,#45d483,#30b7ff,#6e62ff,#ff3b6b)';
@@ -440,7 +449,7 @@
     state.tool = tool;
     document.querySelectorAll('.tool-button').forEach(button => button.classList.toggle('is-selected', button.dataset.tool === tool));
     document.querySelector(`[data-tool="${tool}"]`)?.scrollIntoView({ behavior:'smooth', block:'nearest', inline:'center' });
-    updateCurrentColorUI();
+    updateCurrentColorUI(); syncFillUI();
     if (tool === 'stamp' && openPicker) openSheet('stampSheet');
     else { showToast(toolIcons[tool] || '✨'); playSound(['rainbow','galaxy','flower','firework'].includes(tool) ? 'magic' : 'tap'); haptic(10); }
   }
@@ -628,6 +637,13 @@
       case 'crayon': crayonAt(point,size); return;
       case 'sparkle': sparkleAt(point,size); return;
       case 'spray': sprayAt(point,size); return;
+      case 'glitter': glitterAt(point,size); return;
+      case 'ribbon': ribbonDot(point,size); return;
+      case 'dots': dotAt(point,size); return;
+      case 'stars': starAt(point,size); return;
+      case 'vine': vineSegment(point,point,size); return;
+      case 'paws': pawAt(point,size,0); return;
+      case 'puffy': puffySegment(point,point,size); return;
       default: drawBasicDot(point,size);
     }
   }
@@ -649,6 +665,13 @@
       case 'crayon': interpolate(from,to,Math.max(1.5,size/8),p=>crayonAt({...p,pressure},size)); return;
       case 'sparkle': interpolate(from,to,Math.max(6,size*.7),p=>sparkleAt({...p,pressure},size)); return;
       case 'spray': interpolate(from,to,Math.max(2,size/4),p=>sprayAt({...p,pressure},size)); return;
+      case 'glitter': interpolate(from,to,Math.max(2.5,size*.28),p=>glitterAt(p,size)); return;
+      case 'ribbon': ribbonSegment(from,to,size); return;
+      case 'dots': interpolate(from,to,Math.max(8,size*1.7),p=>dotAt(p,size)); return;
+      case 'stars': interpolate(from,to,Math.max(10,size*2),p=>starAt(p,size)); return;
+      case 'vine': vineSegment(from,to,size); return;
+      case 'paws': { const a=Math.atan2(to.y-from.y,to.x-from.x); interpolate(from,to,Math.max(14,size*2.4),p=>pawAt(p,size,a)); return; }
+      case 'puffy': puffySegment(from,to,size); return;
       default: drawBasicSegment(from,to,pressure);
     }
   }
@@ -709,7 +732,7 @@
     const image=ctx.getImageData(0,0,W,H),d=image.data,fill=hexToRgba(hexColor);
     const s0=(sy*W+sx)*4,seed=[d[s0],d[s0+1],d[s0+2],d[s0+3]];
     const seedEmpty=seed[3]<40;
-    if(!seedEmpty&&colorDistance(seed,[fill[0],fill[1],fill[2],255])<12)return;
+    if(!seedEmpty&&(state.fillStyle||'solid')==='solid'&&colorDistance(seed,[fill[0],fill[1],fill[2],255])<12)return;
     // 1. what counts as "the same area" as the tapped spot
     const same=new Uint8Array(n);
     for(let i=0,k=0;i<n;i++,k+=4){
@@ -722,21 +745,22 @@
     let start=sy*W+sx;
     if(!open[start]){ start=nearestOpen(open,W,H,sx,sy,gap*3); if(start<0){ start=sy*W+sx; open.set(same); } }
     // 3. flood the area inside the thickened walls
-    const region=new Uint8Array(n),stack=[start];region[start]=1;
+    const region=new Uint8Array(n),stack=[start];region[start]=1;const box={x0:W,y0:H,x1:0,y1:0};
     while(stack.length){
-      const i=stack.pop(),px=i%W;
+      const i=stack.pop(),px=i%W,py=(i-px)/W;if(px<box.x0)box.x0=px;if(px>box.x1)box.x1=px;if(py<box.y0)box.y0=py;if(py>box.y1)box.y1=py;
       if(px>0&&open[i-1]&&!region[i-1]){region[i-1]=1;stack.push(i-1);}
       if(px<W-1&&open[i+1]&&!region[i+1]){region[i+1]=1;stack.push(i+1);}
       if(i>=W&&open[i-W]&&!region[i-W]){region[i-W]=1;stack.push(i-W);}
       if(i<n-W&&open[i+W]&&!region[i+W]){region[i+W]=1;stack.push(i+W);}
     }
     // 4. grow back out to the real walls and paint, blending under soft line edges
-    const grown=dilate(region,W,H,gap+1);
+    const grown=dilate(region,W,H,gap+1),paint=fillPainter([fill[0],fill[1],fill[2]],box);
     for(let i=0,k=0;i<n;i++,k+=4){
       if(!grown[i])continue;
-      if(same[i]){d[k]=fill[0];d[k+1]=fill[1];d[k+2]=fill[2];d[k+3]=255;continue;}
+      const x=i%W,col=paint(x,(i-x)/W);
+      if(same[i]){d[k]=col[0];d[k+1]=col[1];d[k+2]=col[2];d[k+3]=255;continue;}
       const a=d[k+3]/255; if(a>=.98)continue; // solid line: leave it alone
-      d[k]=Math.round(d[k]*a+fill[0]*(1-a));d[k+1]=Math.round(d[k+1]*a+fill[1]*(1-a));d[k+2]=Math.round(d[k+2]*a+fill[2]*(1-a));d[k+3]=255;
+      d[k]=Math.round(d[k]*a+col[0]*(1-a));d[k+1]=Math.round(d[k+1]*a+col[1]*(1-a));d[k+2]=Math.round(d[k+2]*a+col[2]*(1-a));d[k+3]=255;
     }
     ctx.putImageData(image,0,0);
   }
@@ -882,7 +906,9 @@
   function playSound(kind='tap'){if(!state.settings.sound)return;const audio=ensureAudio();if(!audio)return;const now=audio.currentTime,osc=audio.createOscillator(),gain=audio.createGain();const map={tap:[420,.035],magic:[660,.12],pop:[520,.06],save:[780,.16],clear:[220,.09]};const [frequency,duration]=map[kind]||map.tap;osc.type=kind==='magic'?'sine':'triangle';osc.frequency.setValueAtTime(frequency,now);if(kind==='magic')osc.frequency.exponentialRampToValueAtTime(frequency*1.6,now+duration);gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.08,now+.01);gain.gain.exponentialRampToValueAtTime(.0001,now+duration);osc.connect(gain);gain.connect(audio.destination);osc.start(now);osc.stop(now+duration+.02);}
   function haptic(pattern=10){if(!state.settings.haptics)return;try{navigator.vibrate?.(pattern);}catch(_){}}
 
-  function interpolate(from,to,step,callback){const d=distance(from,to),count=Math.max(1,Math.ceil(d/step));for(let i=1;i<=count;i++){const t=i/count;callback({x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t});}}
+  // Places shapes every `step` pixels along the stroke, carrying leftover distance between
+  // segments so spacing stays even no matter how finely the stroke is split.
+  function interpolate(from,to,step,callback){const d=distance(from,to);if(d<=0)return;let pos=step-(state.spaceCarry||0);while(pos<=d){const t=pos/d;callback({x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t});pos+=step;}state.spaceCarry=d-(pos-step);}
   function random(){return state.activeRandom?state.activeRandom():Math.random();}
   function mulberry32(a){return function(){let t=a+=0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
   function nextFrame(){return new Promise(resolve=>requestAnimationFrame(resolve));}
@@ -901,13 +927,14 @@
   // Iro's first hand-drawn pages are kept only so saved pictures still open; the picker shows the library.
   const CAT_ORDER = ['animals','ocean','dinosaurs','space','vehicles','food','nature','fantasy','seasonal','letters','patterns','everyday'];
   LIBRARY.sort((a, b) => a.level - b.level || CAT_ORDER.indexOf(a.cat) - CAT_ORDER.indexOf(b.cat));
+  const PAGES_MINE = []; // pages a grown-up opened from their own pictures (kept on this device)
   const PAGES = [...(Array.isArray(window.IRO_PAGES) ? window.IRO_PAGES : []).map(p => ({ ...p, hidden: true })), ...LIBRARY];
   const OC = 'https://openclipart.org';
   const remoteArt = p => `./oc/art/${p.oc}`;   // streamed through Iro's own Worker
   const remoteThumb = p => `./oc/thumb/${p.oc}`;
   let pageQuery = '';
   // Picture buttons so kids who can't read yet can still find things.
-  const PAGE_CATS = [['all','🌈','All'],['little','🧸','Little ones'],['animals','🐶','Animals'],['ocean','🐠','Ocean'],['dinosaurs','🦕','Dinos'],['space','🚀','Space'],['vehicles','🚗','Things that go'],['nature','🌸','Nature'],['fantasy','👑','Magic'],['food','🍦','Food'],['seasonal','🎁','Holidays'],['letters','🔤','ABC 123'],['patterns','🔷','Patterns'],['everyday','🏠','Everyday']];
+  const PAGE_CATS = [['all','🌈','All'],['little','🧸','Little ones'],['animals','🐶','Animals'],['ocean','🐠','Ocean'],['dinosaurs','🦕','Dinos'],['space','🚀','Space'],['vehicles','🚗','Things that go'],['nature','🌸','Nature'],['fantasy','👑','Magic'],['food','🍦','Food'],['seasonal','🎁','Holidays'],['letters','🔤','ABC 123'],['patterns','🔷','Patterns'],['everyday','🏠','Everyday'],['mine','📷','My pages']];
   const LINE_COLOR = '#1f1a33', LINE_WIDTH = { 1: 7, 2: 5.5, 3: 4 };
   let pageCat = 'all', lineJob = 0, clip = null, clipFrame = 0;
   const maskCanvas = document.createElement('canvas'), maskCtx = maskCanvas.getContext('2d');
@@ -922,7 +949,8 @@
   function pageBoxFor(w, h) { const pad = Math.min(w, h) * 0.05, s = Math.min(w, h) - pad * 2; return { x: (w - s) / 2, y: (h - s) / 2, s }; }
 
   async function setPage(id) {
-    const page = id ? PAGES.find(p => p.id === id) : null;
+    let page = id ? findPage(id) : null;
+    if (!page && id && String(id).startsWith('my-')) { await loadMyPages(); page = findPage(id); }
     state.pageId = page ? page.id : null; state.completedShown = false; state.regions = null;
     frame.classList.toggle('is-coloring', !!page);
     if (!page) { lineCtx.setTransform(1,0,0,1,0,0); lineCtx.clearRect(0,0,lineCanvas.width,lineCanvas.height); return; }
@@ -932,7 +960,7 @@
   }
 
   function renderLines() {
-    const page = PAGES.find(p => p.id === state.pageId); if (!page) return Promise.resolve();
+    const page = findPage(state.pageId); if (!page) return Promise.resolve();
     const job = ++lineJob;
     return new Promise(resolve => {
       const img = new Image();
@@ -940,7 +968,7 @@
         if (job !== lineJob) return resolve();
         const dpr = state.dpr || 1, b = state.pageBox;
         lineCtx.setTransform(1,0,0,1,0,0); lineCtx.clearRect(0,0,lineCanvas.width,lineCanvas.height);
-        if (!page.remote) lineCtx.drawImage(img, Math.round(b.x * dpr), Math.round(b.y * dpr), Math.round(b.s * dpr), Math.round(b.s * dpr));
+        if (!page.remote && !page.mine) lineCtx.drawImage(img, Math.round(b.x * dpr), Math.round(b.y * dpr), Math.round(b.s * dpr), Math.round(b.s * dpr));
         else {
           // Fit the streamed picture inside the square, then turn white into see-through so
           // only the dark lines sit on top of the paint.
@@ -957,7 +985,7 @@
         buildRegions(); resolve();
       };
       img.onerror = () => { if (job === lineJob) { setPage(null); cheer('That page needs the internet the first time.'); } resolve(); };
-      img.src = page.remote ? remoteArt(page) : pageUrl(page, false);
+      img.src = page.mine ? page.src : page.remote ? remoteArt(page) : pageUrl(page, false);
     });
   }
 
@@ -1001,8 +1029,8 @@
     const R = state.regions, L = labelAt(point); if (!L) return;
     if (R.info[L].edge) { if (!state.replaying) showToast('👆 🐱'); return; } // the space around the picture stays clear
     const r = R.info[L], w = r.x1 - r.x0 + 1, h = r.y1 - r.y0 + 1;
-    const img = ctx.getImageData(r.x0, r.y0, w, h), d = img.data, c = hexToRgba(hex);
-    for (let y = 0; y < h; y++) { const row = (r.y0 + y) * R.W + r.x0; for (let x = 0; x < w; x++) if (R.labels[row + x] === L) { const k = (y * w + x) * 4; d[k] = c[0]; d[k + 1] = c[1]; d[k + 2] = c[2]; d[k + 3] = 255; } }
+    const img = ctx.getImageData(r.x0, r.y0, w, h), d = img.data, c = hexToRgba(hex), paint = fillPainter([c[0], c[1], c[2]], r);
+    for (let y = 0; y < h; y++) { const row = (r.y0 + y) * R.W + r.x0; for (let x = 0; x < w; x++) if (R.labels[row + x] === L) { const k = (y * w + x) * 4, col = paint(r.x0 + x, r.y0 + y); d[k] = col[0]; d[k + 1] = col[1]; d[k + 2] = col[2]; d[k + 3] = 255; } }
     ctx.putImageData(img, r.x0, r.y0);
     if (!state.replaying) setTimeout(checkCompletion, 30);
   }
@@ -1076,14 +1104,15 @@
 
   const escapeText = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function renderPages() {
-    document.getElementById('pageCats').innerHTML = PAGE_CATS.filter(([id]) => id === 'all' || id === 'little' || PAGES.some(p => !p.hidden && p.cat === id))
+    document.getElementById('pageCats').innerHTML = PAGE_CATS.filter(([id]) => id === 'all' || id === 'little' || (id === 'mine' ? PAGES_MINE.length : PAGES.some(p => !p.hidden && p.cat === id)))
       .map(([id, icon, name]) => `<button type="button" class="page-cat" data-cat="${id}" aria-pressed="${id === pageCat}" aria-label="${name}"><span aria-hidden="true">${icon}</span><small>${name}</small></button>`).join('');
     const q = pageQuery.trim().toLowerCase();
+    const ALL = [...PAGES_MINE, ...PAGES];
     const inCat = p => pageCat === 'all' || (pageCat === 'little' ? p.level === 1 : p.cat === pageCat);
-    const list = PAGES.filter(p => !p.hidden && inCat(p) && (!q || p.title.toLowerCase().includes(q) || p.cat.includes(q)));
+    const list = ALL.filter(p => !p.hidden && inCat(p) && (!q || p.title.toLowerCase().includes(q) || p.cat.includes(q)));
     const blank = pageCat === 'all' && !q ? `<button type="button" class="page-card page-blank" data-page=""><span class="page-thumb"><span>+</span></span><b>Blank page</b><small>Draw anything</small></button>` : '';
     document.getElementById('pageCount').textContent = list.length ? `${list.length} pages` : 'No pages match';
-    document.getElementById('pageGrid').innerHTML = blank + list.map(p => `<button type="button" class="page-card" data-page="${p.id}"><span class="page-thumb"><img src="${p.remote ? remoteThumb(p) : pageUrl(p, true)}" alt="" loading="lazy" decoding="async" width="200" height="200"></span><b>${escapeText(p.title)}</b><small class="level-${p.level}" aria-label="${['Easy','Medium','Detailed'][p.level - 1]}">${'●'.repeat(p.level)}${'○'.repeat(3 - p.level)}</small></button>`).join('');
+    document.getElementById('pageGrid').innerHTML = blank + list.map(p => `<button type="button" class="page-card" data-page="${p.id}"><span class="page-thumb"><img src="${p.mine ? p.src : p.remote ? remoteThumb(p) : pageUrl(p, true)}" alt="" loading="lazy" decoding="async" width="200" height="200"></span><b>${escapeText(p.title)}</b><small class="level-${p.level}" aria-label="${['Easy','Medium','Detailed'][p.level - 1]}">${'●'.repeat(p.level)}${'○'.repeat(3 - p.level)}</small></button>`).join('');
   }
   function openPages(greeting) {
     document.getElementById('pagesHello').textContent = greeting || 'What shall we color?';
@@ -1094,7 +1123,7 @@
     resetDrawingState();
     if (id) { state.backgroundId = 'paper'; renderBackground(); renderBackgrounds(); await setPage(id); if (state.tool !== 'fill') selectTool('fill', false); }
     closePanel('pagesPanel');
-    const page = PAGES.find(p => p.id === id);
+    const page = findPage(id);
     if (page) cheer(page.level === 1 ? 'Tap a shape to color it!' : 'Tap to fill, or color with a brush!');
   }
   function bindPages() {
@@ -1119,7 +1148,7 @@
   const LAYER_TOOLS = new Set(['pencil','marker','brush']);
   let sm = null;
   function layerTool() { return LAYER_TOOLS.has(state.tool); }
-  function beginSmooth(p) { sm = { p0: p, p1: p, drawn: p, s: p }; state.lastPoint = p; }
+  function beginSmooth(p) { sm = { p0: p, p1: p, drawn: p, s: p }; state.lastPoint = p; state.spaceCarry = 0; state.leafSide = 1; }
   function smoothPoint(raw) {
     if (!sm) return raw;
     const k = state.tool === 'pen' || state.tool === 'eraser' ? .75 : .65, s = sm.s;
@@ -1149,8 +1178,8 @@
   function beginStrokeLayer() {
     state.lastWidth = 0;
     strokeCtx.save(); strokeCtx.setTransform(1,0,0,1,0,0); strokeCtx.clearRect(0,0,strokeCanvas.width,strokeCanvas.height); strokeCtx.restore();
-    if (!layerTool()) { strokeCanvas.classList.remove('is-active'); return; }
-    strokeCanvas.style.opacity = String(alphaForTool(.55)); strokeCanvas.classList.add('is-active');
+    if (!layerTool() && state.tool !== 'puffy') { strokeCanvas.classList.remove('is-active'); return; }
+    strokeCanvas.style.opacity = state.tool === 'puffy' ? '1' : String(alphaForTool(.55)); strokeCanvas.classList.add('is-active');
   }
   function commitStrokeLayer() {
     if (!strokeCanvas.classList.contains('is-active')) return;
@@ -1162,6 +1191,172 @@
   function maskStrokeLayer(x, y, w, h) {
     strokeCtx.save(); strokeCtx.setTransform(1,0,0,1,0,0); strokeCtx.globalCompositeOperation = 'destination-in';
     strokeCtx.drawImage(maskCanvas, x, y, w, h, x, y, w, h); strokeCtx.restore();
+  }
+
+  // ---- More brushes -------------------------------------------------------
+  function tint(hex, amt) { const c = hexToRgba(hex), f = v => Math.round(amt >= 0 ? v + (255 - v) * amt : v * (1 + amt)); return `rgb(${f(c[0])},${f(c[1])},${f(c[2])})`; }
+  function glitterAt(p, size) {
+    const r = Math.max(4, size * .65);
+    ctx.save();
+    for (let i = 0; i < 3; i++) {
+      const a = random() * Math.PI * 2, d = Math.sqrt(random()) * r, x = p.x + Math.cos(a) * d, y = p.y + Math.sin(a) * d;
+      ctx.fillStyle = tint(state.color, (random() - .3) * .7); ctx.globalAlpha = .9;
+      ctx.beginPath(); ctx.arc(x, y, Math.max(1, size * (.05 + random() * .07)), 0, Math.PI * 2); ctx.fill();
+    }
+    if (random() < .35) { // a twinkle
+      const a = random() * Math.PI * 2, d = random() * r, x = p.x + Math.cos(a) * d, y = p.y + Math.sin(a) * d, t = Math.max(3, size * .28);
+      ctx.globalAlpha = 1; ctx.fillStyle = '#fff'; ctx.shadowColor = state.color; ctx.shadowBlur = t;
+      ctx.beginPath(); ctx.moveTo(x, y - t); ctx.quadraticCurveTo(x, y, x + t, y); ctx.quadraticCurveTo(x, y, x, y + t); ctx.quadraticCurveTo(x, y, x - t, y); ctx.quadraticCurveTo(x, y, x, y - t); ctx.fill();
+    }
+    ctx.restore();
+  }
+  const NIB = Math.PI / 4;
+  function ribbonSegment(from, to, size) {
+    const w = Math.max(3, size * .9), nx = Math.cos(NIB) * w / 2, ny = Math.sin(NIB) * w / 2;
+    ctx.save(); ctx.fillStyle = state.color; ctx.beginPath();
+    ctx.moveTo(from.x - nx, from.y - ny); ctx.lineTo(from.x + nx, from.y + ny); ctx.lineTo(to.x + nx, to.y + ny); ctx.lineTo(to.x - nx, to.y - ny);
+    ctx.closePath(); ctx.fill(); ctx.strokeStyle = state.color; ctx.lineWidth = 1.2; ctx.lineJoin = 'round'; ctx.stroke(); ctx.restore(); // the outline hides seams between pieces
+  }
+  function ribbonDot(p, size) { ribbonSegment({ x: p.x - .5, y: p.y - .5 }, { x: p.x + .5, y: p.y + .5 }, size); }
+  function dotAt(p, size) { ctx.save(); ctx.fillStyle = state.color; ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(2.5, size * .5), 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+  function starAt(p, size) {
+    const r = Math.max(5, size * .75), rot = (random() - .5) * .6;
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(rot); ctx.fillStyle = state.color; ctx.beginPath();
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, l = i % 2 ? r * .45 : r; ctx.lineTo(Math.cos(a) * l, Math.sin(a) * l); }
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.arc(-r * .18, -r * .2, r * .14, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  }
+  function vineSegment(from, to, size) {
+    ctx.save(); ctx.strokeStyle = tint(state.color, -.25); ctx.lineWidth = Math.max(1.5, size * .22); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(to.x, to.y); ctx.stroke(); ctx.restore();
+    const a = Math.atan2(to.y - from.y, to.x - from.x);
+    interpolate(from, to, Math.max(10, size * 1.8), p => {
+      const side = state.leafSide = -(state.leafSide || 1), L = Math.max(5, size * .8);
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(a + side * .9); ctx.fillStyle = state.color;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(L * .5, -L * .45, L, 0); ctx.quadraticCurveTo(L * .5, L * .45, 0, 0); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = Math.max(1, L * .06); ctx.beginPath(); ctx.moveTo(L * .1, 0); ctx.lineTo(L * .8, 0); ctx.stroke(); ctx.restore();
+    });
+  }
+  function pawAt(p, size, a) {
+    const s = Math.max(5, size * .7), side = state.leafSide = -(state.leafSide || 1);
+    ctx.save(); ctx.translate(p.x - Math.sin(a) * s * .7 * side, p.y + Math.cos(a) * s * .7 * side); ctx.rotate(a + Math.PI / 2); ctx.fillStyle = state.color;
+    ctx.beginPath(); ctx.ellipse(0, s * .25, s * .55, s * .45, 0, 0, Math.PI * 2); ctx.fill();
+    [[-.55, -.35], [-.2, -.7], [.2, -.7], [.55, -.35]].forEach(([x, y]) => { ctx.beginPath(); ctx.ellipse(x * s, y * s, s * .2, s * .26, 0, 0, Math.PI * 2); ctx.fill(); });
+    ctx.restore();
+  }
+  function puffySegment(from, to, size) {
+    // glossy tube: body on the picture, shine on the stroke layer above it so the
+    // next piece of body can never cover the shine
+    const w = Math.max(4, size * 1.1), line = (c, color, width, dx, dy) => { c.strokeStyle = color; c.lineWidth = width; c.beginPath(); c.moveTo(from.x + dx, from.y + dy); c.lineTo(to.x + dx, to.y + dy); c.stroke(); };
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; line(ctx, state.color, w, 0, 0); ctx.restore();
+    strokeCtx.save(); strokeCtx.lineCap = 'round'; line(strokeCtx, tint(state.color, .5), w * .3, -w * .13, -w * .17); line(strokeCtx, tint(state.color, .85), w * .1, -w * .16, -w * .22); strokeCtx.restore();
+  }
+
+  // ---- Fill effects -------------------------------------------------------
+  // The paint bucket can fill with a pattern. Each returns the color for a pixel.
+  const FILL_STYLES = [['solid','Plain'],['stripes','Stripes'],['dots','Dots'],['checks','Checks'],['rainbow','Rainbow'],['glitter','Glitter'],['fade','Fade']];
+  function fillPainter(rgb, box) {
+    const style = state.fillStyle || 'solid', dpr = state.dpr || 1, light = rgb.map(v => Math.round(v + (255 - v) * .55)), dark = rgb.map(v => Math.round(v * .78));
+    const span = Math.max(1, (box.x1 - box.x0) + (box.y1 - box.y0)), u = 7 * dpr;
+    switch (style) {
+      case 'stripes': return (x, y) => (Math.floor((x + y) / (u * 1.4)) % 2 ? light : rgb);
+      case 'dots': return (x, y) => { const gx = (x % (u * 2.4)) - u * 1.2, gy = (y % (u * 2.4)) - u * 1.2; return gx * gx + gy * gy < (u * .55) ** 2 ? rgb : light; };
+      case 'checks': return (x, y) => ((Math.floor(x / (u * 1.6)) + Math.floor(y / (u * 1.6))) % 2 ? light : rgb);
+      case 'rainbow': return (x, y) => hsl(((x - box.x0) + (y - box.y0)) / span * 300, .82, .62);
+      case 'glitter': return (x, y) => { const h = ((x * 73856093) ^ (y * 19349663)) >>> 0, n = h % 97; return n === 0 ? [255, 255, 255] : n < 6 ? light : n < 12 ? dark : rgb; };
+      case 'fade': return (x, y) => { const t = Math.min(1, Math.max(0, (y - box.y0) / Math.max(1, box.y1 - box.y0))); return rgb.map((v, i) => Math.round(v + (light[i] - v) * t)); };
+      default: return () => rgb;
+    }
+  }
+  function hsl(h, s, l) { const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l), f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))); return [Math.round(f(0) * 255), Math.round(f(8) * 255), Math.round(f(4) * 255)]; }
+  function renderFillStyles() {
+    const row = document.getElementById('fillStyles'); if (!row) return;
+    const c = state.color || '#ff5c9a';
+    row.innerHTML = FILL_STYLES.map(([id, name]) => `<button type="button" class="fill-style" data-fill="${id}" aria-pressed="${(state.fillStyle || 'solid') === id}" aria-label="${name}" title="${name}"><span class="fs-${id}" style="--c:${c}"></span></button>`).join('');
+  }
+  function syncFillUI() {
+    const strip = document.querySelector('.size-strip'); if (!strip) return;
+    strip.classList.toggle('is-fill', state.tool === 'fill'); if (state.tool === 'fill') renderFillStyles();
+  }
+
+  // ---- Open a picture -------------------------------------------------------
+  // A grown-up opens a coloring page they already have (a download, or a photo of a
+  // printed page). Iro turns it into clean line art on this device only.
+  function findPage(id) { return PAGES_MINE.find(p => p.id === id) || PAGES.find(p => p.id === id); }
+  function myPagesDb() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open('iro-my-pages', 1);
+      req.onupgradeneeded = () => req.result.createObjectStore('pages', { keyPath: 'id' });
+      req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error);
+    });
+  }
+  async function myPagesTx(mode, fn) { const db = await myPagesDb(); return new Promise((resolve, reject) => { const tx = db.transaction('pages', mode), out = fn(tx.objectStore('pages')); tx.oncomplete = () => resolve(out && out.result); tx.onerror = () => reject(tx.error); }); }
+  async function loadMyPages() {
+    try {
+      const list = await myPagesTx('readonly', st => st.getAll());
+      PAGES_MINE.length = 0;
+      (list || []).sort((a, b) => b.createdAt - a.createdAt).forEach(p => PAGES_MINE.push({ id: p.id, title: p.title, cat: 'mine', level: 2, mine: true, src: p.src, ar: p.ar }));
+      const n = document.getElementById('myPagesCount'); if (n) n.textContent = PAGES_MINE.length ? `${PAGES_MINE.length} saved` : '';
+    } catch (_) {}
+  }
+  function readImage(file) {
+    return new Promise((resolve, reject) => { const url = URL.createObjectURL(file), img = new Image(); img.onload = () => { URL.revokeObjectURL(url); resolve(img); }; img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('not an image')); }; img.src = url; });
+  }
+  // Photo or download -> dark lines on a clear background. Compares each pixel with its
+  // neighbourhood, so shadows and uneven light from a phone photo don't turn into ink.
+  function toLineArt(img) {
+    const max = 1400, k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const W = Math.max(1, Math.round(img.naturalWidth * k)), H = Math.max(1, Math.round(img.naturalHeight * k));
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d', { willReadFrequently: true });
+    x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.drawImage(img, 0, 0, W, H);
+    const d = x.getImageData(0, 0, W, H), p = d.data, n = W * H, g = new Float32Array(n), sum = new Float64Array((W + 1) * (H + 1));
+    for (let i = 0; i < n; i++) g[i] = p[i * 4] * .3 + p[i * 4 + 1] * .59 + p[i * 4 + 2] * .11;
+    for (let y = 0; y < H; y++) { let row = 0; for (let xx = 0; xx < W; xx++) { row += g[y * W + xx]; sum[(y + 1) * (W + 1) + xx + 1] = sum[y * (W + 1) + xx + 1] + row; } }
+    const r = Math.max(6, Math.round(Math.max(W, H) / 45)), ink = new Uint8Array(n);
+    for (let y = 0; y < H; y++) for (let xx = 0; xx < W; xx++) {
+      const x0 = Math.max(0, xx - r), x1 = Math.min(W, xx + r + 1), y0 = Math.max(0, y - r), y1 = Math.min(H, y + r + 1);
+      const mean = (sum[y1 * (W + 1) + x1] - sum[y0 * (W + 1) + x1] - sum[y1 * (W + 1) + x0] + sum[y0 * (W + 1) + x0]) / ((x1 - x0) * (y1 - y0));
+      const v = g[y * W + xx]; ink[y * W + xx] = (v < mean * .8 && v < mean - 22 && v < 200) || v < 60 ? 1 : 0;
+    }
+    // Drop ink that touches the photo's edge (table, page edge, dark corners) and tiny specks of noise.
+    { const seen = new Uint8Array(n), stack = [], comp = [];
+      for (let i = 0; i < n; i++) { if (!ink[i] || seen[i]) continue;
+        let edge = false; comp.length = 0; stack.push(i); seen[i] = 1;
+        while (stack.length) { const j = stack.pop(), xx = j % W, y = (j - xx) / W; comp.push(j); if (xx === 0 || y === 0 || xx === W - 1 || y === H - 1) edge = true;
+          if (xx > 0 && ink[j - 1] && !seen[j - 1]) { seen[j - 1] = 1; stack.push(j - 1); } if (xx < W - 1 && ink[j + 1] && !seen[j + 1]) { seen[j + 1] = 1; stack.push(j + 1); }
+          if (y > 0 && ink[j - W] && !seen[j - W]) { seen[j - W] = 1; stack.push(j - W); } if (y < H - 1 && ink[j + W] && !seen[j + W]) { seen[j + W] = 1; stack.push(j + W); } }
+        if (edge || comp.length < Math.max(14, n * .00005)) for (const j of comp) ink[j] = 0; } }
+    const thick = dilate(ink, W, H, 1); // close hairline gaps so tap-to-fill stays inside
+    let bx0 = W, by0 = H, bx1 = 0, by1 = 0;
+    for (let i = 0; i < n; i++) { const k4 = i * 4; if (thick[i]) { p[k4] = 31; p[k4 + 1] = 26; p[k4 + 2] = 51; p[k4 + 3] = 255; const xx = i % W, y = (i - xx) / W; if (xx < bx0) bx0 = xx; if (xx > bx1) bx1 = xx; if (y < by0) by0 = y; if (y > by1) by1 = y; } else p[k4 + 3] = 0; }
+    if (bx1 <= bx0) return null;
+    x.clearRect(0, 0, W, H); x.putImageData(d, 0, 0);
+    const m = 12, cw = bx1 - bx0 + 1 + m * 2, ch = by1 - by0 + 1 + m * 2, out = document.createElement('canvas'); out.width = cw; out.height = ch;
+    out.getContext('2d').drawImage(c, bx0 - m, by0 - m, cw, ch, 0, 0, cw, ch);
+    return { src: out.toDataURL('image/png'), ar: cw / ch };
+  }
+  async function importPage(event) {
+    const input = event.currentTarget, file = input.files?.[0]; input.value = '';
+    if (!file) return;
+    try {
+      showToast('📷 …');
+      const art = toLineArt(await readImage(file));
+      if (!art) { showToast('📷 ✕'); return; }
+      const page = { id: 'my-' + Date.now(), title: 'My page', createdAt: Date.now(), src: art.src, ar: art.ar };
+      await myPagesTx('readwrite', st => st.put(page));
+      await loadMyPages();
+      closePanel('parentPanel');
+      await openPage(page.id);
+      cheer('Your page is ready to color!');
+    } catch (_) { showToast('📷 ✕'); }
+  }
+  async function clearMyPages() {
+    try { await myPagesTx('readwrite', st => st.clear()); await loadMyPages(); showToast('📷 🗑️'); } catch (_) {}
+  }
+  function bindMyPages() {
+    document.getElementById('importPageInput')?.addEventListener('change', importPage);
+    document.getElementById('clearMyPagesButton')?.addEventListener('click', clearMyPages);
+    loadMyPages();
   }
 
   initialize();

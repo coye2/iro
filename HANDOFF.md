@@ -53,6 +53,16 @@ Plain HTML/CSS/JS, no framework, no build step besides packing.
 - `build.mjs`: packs `public/` into `worker.js`, and adds the Openclipart streaming route.
 - `worker.js`: generated. Serves the app plus `/oc/thumb/<id>` and `/oc/art/<id>`.
 
+
+## 3b. Added Dec 8 (afternoon)
+
+- **564 coloring pages** (second Openclipart batch, same checks and eye review; rejects appended to `tools/library/rejected_ids.txt`).
+- **7 new brushes**: glitter, ribbon (calligraphy nib), dots, stars, vine, paws, puffy (body on the picture, shine on `#strokeCanvas` so it can't be covered).
+- **Brush spacing fix**: `interpolate()` now carries leftover distance between segments (`state.spaceCarry`). Smoothing splits strokes into tiny pieces, and without the carry, spaced brushes (hearts, flowers, snow...) were drawing a shape on every piece.
+- **Fill effects** for the paint bucket (both coloring pages and free drawing): plain, stripes, dots, checks, rainbow, glitter, fade. `fillPainter()` returns a color per pixel; the row replaces the size buttons while the bucket is picked.
+- **Stamps**: 15 sets now (added Farm, Jungle, Faces, Play).
+- **Open a picture** (grown-ups area): a parent picks a coloring page they already have (a download or a phone photo of a printed page). `toLineArt()` uses adaptive thresholding against the local average (so shadows don't become ink), drops ink touching the photo edge and small specks, and thickens lines by 1px so tap-to-fill doesn't leak. Saved on the device only in IndexedDB `iro-my-pages`, shown under the "My pages" category. This is how families can color pages of characters Iro can't legally ship (Disney etc.). Iro never stores or shares those pages; don't add any upload or sharing of them.
+
 ## 4. Coloring page streaming (important)
 
 Pages are not stored in Iro. The Worker route `/oc/(thumb|art)/<id>` fetches from Openclipart (`/image/200px/<id>` for thumbs, `/download/<id>` for SVG art, `/image/800px/<id>` if the SVG is huge), then caches at Cloudflare's edge for 30 days. Only IDs in `library.js` are allowed (it's not an open proxy).

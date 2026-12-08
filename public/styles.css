@@ -334,3 +334,18 @@ body { background: #fff; color: var(--ink); }
 .action-button svg.action-art { width: 28px; height: 28px; fill: none; stroke: #231d3a; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #symmetryButtonIcon { display: grid; place-items: center; }
 @media (max-width: 430px) { .action-button svg.action-art { width: 24px; height: 24px; } }
+
+/* Fill effects: shown in place of brush sizes while the paint bucket is picked */
+.fill-styles { display: none; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+.fill-styles::-webkit-scrollbar { display: none; }
+.size-strip.is-fill .size-button { display: none; }
+.size-strip.is-fill .fill-styles { display: flex; }
+.fill-style { flex: none; width: 48px; height: 48px; border-radius: 16px; padding: 5px; background: var(--tint); }
+.fill-style[aria-pressed="true"] { background: #fff; box-shadow: inset 0 0 0 3px var(--accent); }
+.fill-style span { display: block; width: 100%; height: 100%; border-radius: 11px; background: var(--c); box-shadow: inset 0 0 0 1px rgba(35,29,58,.12); }
+.fs-stripes { background: repeating-linear-gradient(45deg, var(--c) 0 6px, color-mix(in srgb, var(--c) 45%, #fff) 6px 12px) !important; }
+.fs-dots { background: radial-gradient(circle, var(--c) 3.5px, transparent 4px) 0 0 / 12px 12px, color-mix(in srgb, var(--c) 45%, #fff) !important; }
+.fs-checks { background: conic-gradient(var(--c) 25%, color-mix(in srgb, var(--c) 45%, #fff) 0 50%, var(--c) 0 75%, color-mix(in srgb, var(--c) 45%, #fff) 0) 0 0 / 16px 16px !important; }
+.fs-rainbow { background: linear-gradient(135deg, #ff6b8b, #ffb84d, #ffe14d, #6ee07a, #4dc3ff, #9b7bff) !important; }
+.fs-glitter { background: radial-gradient(circle at 30% 30%, #fff 1.5px, transparent 2px) 0 0 / 9px 9px, radial-gradient(circle at 70% 60%, color-mix(in srgb, var(--c) 50%, #fff) 1.5px, transparent 2px) 0 0 / 7px 7px, var(--c) !important; }
+.fs-fade { background: linear-gradient(180deg, var(--c), color-mix(in srgb, var(--c) 45%, #fff)) !important; }

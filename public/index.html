@@ -68,6 +68,7 @@
       <button class="size-button is-selected" data-size="10" aria-label="Medium brush"><span style="--dot:10px"></span></button>
       <button class="size-button" data-size="20" aria-label="Large brush"><span style="--dot:17px"></span></button>
       <button class="size-button" data-size="34" aria-label="Extra large brush"><span style="--dot:25px"></span></button>
+      <div id="fillStyles" class="fill-styles" role="group" aria-label="Fill effects"></div>
     </section>
 
     <nav id="toolDock" class="tool-dock" aria-label="Drawing tools">
@@ -89,6 +90,13 @@
       <button class="tool-button" data-tool="crayon" aria-label="Crayon" title="Crayon"><span class="tool-icon">🍭</span></button>
       <button class="tool-button" data-tool="sparkle" aria-label="Sparkle brush" title="Sparkle brush"><span class="tool-icon">✨</span></button>
       <button class="tool-button" data-tool="spray" aria-label="Spray paint" title="Spray paint"><span class="tool-icon">💨</span></button>
+      <button class="tool-button" data-tool="glitter" aria-label="Glitter brush" title="Glitter brush"><span class="tool-icon">🪩</span></button>
+      <button class="tool-button" data-tool="ribbon" aria-label="Ribbon pen" title="Ribbon pen"><span class="tool-icon">🎀</span></button>
+      <button class="tool-button" data-tool="dots" aria-label="Polka dot brush" title="Polka dot brush"><span class="tool-icon">🟣</span></button>
+      <button class="tool-button" data-tool="stars" aria-label="Star brush" title="Star brush"><span class="tool-icon">🌟</span></button>
+      <button class="tool-button" data-tool="vine" aria-label="Vine brush" title="Vine brush"><span class="tool-icon">🌿</span></button>
+      <button class="tool-button" data-tool="paws" aria-label="Paw print brush" title="Paw print brush"><span class="tool-icon">🐾</span></button>
+      <button class="tool-button" data-tool="puffy" aria-label="Puffy paint" title="Puffy paint"><span class="tool-icon">☁️</span></button>
       <button class="tool-button" data-tool="fill" aria-label="Paint bucket" title="Paint bucket"><span class="tool-icon">🪣</span></button>
       <button class="tool-button" data-tool="stamp" aria-label="Stamps" title="Stamps"><span class="tool-icon">⭐</span></button>
       <button class="tool-button" data-tool="eraser" aria-label="Eraser" title="Eraser"><span class="tool-icon">🧼</span></button>
@@ -156,6 +164,9 @@
       <button id="exportBackupButton" class="danger-button backup-button" type="button"><span>💾</span><strong>Save a backup</strong></button>
       <label class="danger-button backup-button" for="importBackupInput"><span>📥</span><strong>Open a backup</strong></label>
       <input id="importBackupInput" type="file" accept=".json,application/json" hidden />
+      <label class="danger-button backup-button" for="importPageInput"><span>📷</span><strong>Open a picture to color</strong><small id="myPagesCount"></small></label>
+      <input id="importPageInput" type="file" accept="image/*" hidden />
+      <button id="clearMyPagesButton" class="danger-button backup-button" type="button"><span>🧹</span><strong>Remove my pictures</strong></button>
       <button id="deleteAllButton" class="danger-button" type="button"><span>🗑️</span><strong>Delete all pictures</strong></button>
       <div class="privacy-card"><span>🛡️</span><p>Pictures stay on this device. No account, ads, chat, or uploads. Coloring pages are public domain art from Openclipart.org, streamed through Iro.</p></div>
     </div>
