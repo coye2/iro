@@ -329,3 +329,8 @@ body { background: #fff; color: var(--ink); }
 .pages-action { background: var(--accent-soft) !important; border-color: #ddd3fb !important; }
 .action-button svg.pages-icon { width: 30px; height: 30px; stroke: none; }
 @media (max-width: 430px) { .action-button svg.pages-icon { width: 26px; height: 26px; } }
+
+/* Side illustrations share the coloring-pages icon's ink and flat colors. */
+.action-button svg.action-art { width: 28px; height: 28px; fill: none; stroke: #231d3a; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#symmetryButtonIcon { display: grid; place-items: center; }
+@media (max-width: 430px) { .action-button svg.action-art { width: 24px; height: 24px; } }

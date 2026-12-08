@@ -395,7 +395,16 @@
 
   function updateSymmetryUI() {
     const mode = symmetryModes.find(item => item.id === state.symmetry) || symmetryModes[0];
-    symmetryButtonIcon.textContent = mode.icon;
+    // Keep the selected mode visible without platform-dependent emoji.
+    const label = mode.id === 'none' ? 'Off' : mode.id === 'mirror' ? 'Mirror' : `${mode.count}-way`;
+    const wings = mode.id === 'none'
+      ? '<path d="m10 23 1-5 10-10 4 4-10 10z" fill="#ffc83d"/><path d="m18 11 4 4M10 23l5-1"/>'
+      : mode.id === 'mirror'
+        ? '<path d="M16 16C3 1 2 21 12 18 3 28 15 30 16 20M16 16C29 1 30 21 20 18 29 28 17 30 16 20" fill="#c9b9ff"/><path d="M16 9v15"/>'
+        : Array.from({ length: mode.count }, (_, i) => `<path d="M16 13Q10 3 16 3Q22 3 16 13" transform="rotate(${i * 360 / mode.count} 16 16)" fill="#c9b9ff"/>`).join('') + '<circle cx="16" cy="16" r="3" fill="#ffc83d"/>';
+    symmetryButtonIcon.innerHTML = `<svg class="action-art" viewBox="0 0 32 32" aria-hidden="true">${wings}</svg>`;
+    symmetryButton.setAttribute('aria-label', `Drawing symmetry: ${label}`);
+    symmetryButton.title = `Drawing symmetry: ${label}`;
     symmetryButton.classList.toggle('is-active', state.symmetry !== 'none');
   }
 

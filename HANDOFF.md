@@ -91,7 +91,7 @@ Note for test browsers: navigator.vibrate warnings are expected (no real tap).
 2. Difficulty levels in `library.js` are computer-guessed and some are wrong (e.g. the bald eagle is marked easy). Fix by hand.
 3. Pinch to zoom and pan for small areas (don't scroll the page by accident; keep the coloring accurate).
 4. Pattern and texture fills.
-5. Side action buttons still use emoji icons. Make them consistent with the new coloring-pages icon style.
+5. Done (2026-12-08): side action emoji replaced with outlined SVG illustrations matching the coloring-pages icon. Symmetry retains distinct mode artwork and now announces the selected mode. Visual confirmation on iPhone still needed.
 6. Performance: move `buildRegions` and the smart bucket to a Web Worker with OffscreenCanvas where supported (with fallback). Undo stores full PNG snapshots (14 max). Consider a lighter undo.
 7. Parental gate for Save/Share (export), external links.
 8. The old address `scribble-spark.pages.dev` still runs the old app. A "Scribble Spark is now Iro" moving page exists (owner has `scribble-spark-moved.zip`, which links to the Worker URL). It needs a one-time upload in the Cloudflare dashboard (Workers & Pages, then scribble-spark, then Create deployment). Not done yet.
@@ -105,3 +105,10 @@ Note for test browsers: navigator.vibrate warnings are expected (no real tap).
 - Every push to main should be followed by the `gh-deploy coye2/iro` line for the owner.
 - PowerShell on the owner's PC is run by their own assistant, Takumi. Hand PowerShell commands to Takumi, don't run them yourself.
 - Keep the mascot exactly as supplied.
+
+## Latest change — 2026-12-08
+
+- Replaced gallery, background, replay and symmetry side-action emoji with flat outlined SVG artwork. Kept existing controls and mascot.
+- Shell cache bumped to `iro-v5-7`; `worker.js` rebuilt.
+- Verified JavaScript syntax, all six symmetry icon/label/active states, exact packing of all 13 public files, and all 13 generated Worker asset responses.
+- Browser regression checks were attempted but could not run: installed Chromium executable missing; Playwright browser download blocked with HTTP 403. No new visual, drawing, offline, migration or real-iPhone verification claimed.
