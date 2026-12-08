@@ -1,63 +1,109 @@
-# Iro いろ
+<div align="center">
+  <img src="public/icons/mascot.png" alt="Iro's rainbow paint mascot with a purple beret and paintbrush" width="160">
+  <h1>Iro <sub>いろ</sub></h1>
+  <p>Your little art buddy.</p>
+  <p>A free drawing and coloring app for kids.</p>
+  <p>
+    <a href="https://iro.pwr97pnmkn.workers.dev"><strong>Open Iro ↗</strong></a>
+    &nbsp; · &nbsp;
+    <a href="#add-to-your-home-screen">Install</a>
+    &nbsp; · &nbsp;
+    <a href="https://github.com/coye2/iro/issues">Report a bug</a>
+  </p>
+  <p>
+    <img src="https://img.shields.io/badge/No_ads-7b5cf0?style=flat-square" alt="No ads">
+    <img src="https://img.shields.io/badge/No_accounts-d9447b?style=flat-square" alt="No accounts">
+    <img src="https://img.shields.io/badge/Saved_on_your_device-287b66?style=flat-square" alt="Saved on your device">
+  </p>
+</div>
 
-Your little art buddy.
+---
 
-Iro is a free drawing and coloring app for kids. It runs in the browser and installs to the home screen like a normal app (it's a PWA). No ads, no accounts, no tracking, no chat. Pictures stay on the device.
+## A page to color. A place to draw.
 
-**Try it:** https://iro.pwr97pnmkn.workers.dev
-On iPhone or iPad open it in Safari, tap Share, then Add to Home Screen. On Android open it in Chrome and tap Install app.
+Pick an animal, a dinosaur, a spaceship—or start with a blank page. Tap to fill, paint with a brush, or add a few stamps. Iro saves pictures in a gallery on your device.
 
-## What it does
+| Color | Draw | Keep |
+| :--- | :--- | :--- |
+| Coloring pages grouped by picture categories | Pencil, paint, watercolor, rainbow and more | A gallery on your device |
+| Tap-to-fill and brushes that stay inside the starting shape | Stamps, backgrounds and symmetry | Undo, redo and drawing replay |
+| **Little ones** filter and **Surprise me** | A paint bucket that helps close small gaps | Backup export and import |
 
-- 295 coloring pages across animals, ocean, dinos, space, vehicles, food, nature and more
-- Tap a shape to fill it. The fill never goes outside the lines
-- Brushes stay inside the shape you started in while coloring a page
-- Free drawing with 20+ brushes: pencil, marker, paint, watercolor, rainbow, galaxy, neon, crayon, chalk, spray and more
-- Smart paint bucket that closes small gaps in hand-drawn lines so paint doesn't leak
-- 130 stamps in themed sets
-- Backgrounds, kaleidoscope drawing, undo and redo, animated replay
-- Gallery of everything you made, saved on the device and working offline
-- Grown-ups area behind a press-and-hold lock: sound, haptics, backups, delete
+Big buttons, picture-led browsing, and space to make a mess. No ads, accounts, tracking or chat.
 
-Built for small hands: big buttons, picture categories for kids who can't read yet, a "Little ones" filter and a Surprise me button.
+## Add to your home screen
 
-## Coloring pages
+Open [Iro](https://iro.pwr97pnmkn.workers.dev) in your browser. No app store needed.
 
-The pages come from [Openclipart](https://openclipart.org), where everything is public domain (CC0). Each page was checked by hand before going in. Iro streams them through its own Worker when a page is opened, so the app stays small. Pages you've opened keep working offline.
+- **iPhone & iPad:** Safari → Share → Add to Home Screen.
+- **Android:** Chrome → menu → Install app or Add to Home Screen.
+- **Desktop:** Use it in your browser, or choose Install if your browser offers it.
 
-## Running it
+After the first load, the app works offline. Coloring pages need a connection the first time you open them; opened pages are cached for offline use.
 
-There's no build tool and no npm. The app is plain HTML, CSS and JavaScript in `public/`.
+## For grown-ups
 
-```
+Pictures stay in this browser on this device. Clearing browser data can remove them, so use **Save a backup** in the grown-ups area to keep a copy. **Open a backup** restores it.
+
+The grown-ups area has a press-and-hold lock, sound and vibration settings, backups, and picture deletion.
+
+Coloring pages come from [Openclipart](https://openclipart.org) and are public domain (CC0). The catalog is reviewed before pages are added. Pages load as needed through Iro's Cloudflare Worker.
+
+## Working on Iro
+
+Plain HTML, CSS and JavaScript. No framework or npm dependencies.
+
+<details>
+<summary><strong>Run locally</strong></summary>
+
+```sh
 cd public
 python3 -m http.server 8000
 ```
 
-Then open http://localhost:8000. Streamed coloring pages need the Worker (below), so locally only the free drawing side works fully.
+Open <http://localhost:8000>. This serves the drawing app; streamed coloring pages require the Worker's `/oc/` routes.
 
-## How it's deployed
+</details>
 
-Iro runs as one Cloudflare Worker. `build.mjs` packs everything in `public/` into `worker.js`:
+<details>
+<summary><strong>Build and deploy</strong></summary>
 
-```
+From the repository root:
+
+```sh
 node build.mjs
 ```
 
-Commit `worker.js` along with your changes. `wrangler.jsonc` names the Worker `iro`. You can deploy with Wrangler, or the way I do it, from my phone with kinako (see HANDOFF.md).
+This packs `public/` into a single `worker.js`. Commit the generated file with app changes. Bump the shell cache in `public/sw.js` for app releases.
 
-## Project layout
+Deploy from **kinako**:
 
+```text
+gh-deploy coye2/iro
 ```
-public/            the app (index.html, app.js, styles.css, sw.js, manifest, icons)
-public/library.js  list of vetted Openclipart pages (id, title, category, level)
-build.mjs          packs public/ into worker.js
-worker.js          generated, this is what gets deployed
-tools/library/     scripts used to find, check and list coloring pages
-```
+
+The Worker configuration is in [`wrangler.jsonc`](wrangler.jsonc). Read [`HANDOFF.md`](HANDOFF.md) before changing the app: it covers storage compatibility, coloring-page streaming, testing and the deploy workflow.
+
+</details>
+
+<details>
+<summary><strong>Find your way around</strong></summary>
+
+| Path | Purpose |
+| :--- | :--- |
+| [`public/`](public/) | App, styles, service worker and original mascot |
+| [`public/library.js`](public/library.js) | Coloring-page catalog |
+| [`build.mjs`](build.mjs) | Packs the app into one Worker |
+| [`worker.js`](worker.js) | Generated deployment bundle |
+| [`tools/library/`](tools/library/) | Page discovery and review scripts |
+| [`HANDOFF.md`](HANDOFF.md) | Development notes and open tasks |
+
+</details>
 
 ## License
 
-Code is MIT, see LICENSE. The Iro name and the mascot artwork are not covered by the MIT license, please don't reuse them for your own app. Coloring pages are public domain from Openclipart.
+Code is [MIT licensed](LICENSE). The **Iro name and mascot artwork are excluded** from that license and remain the property of coye2. Coloring pages are public domain (CC0).
 
-Iro used to be called Scribble Spark.
+---
+
+<sub>Made by <a href="https://github.com/coye2">coye2</a> · Previously Scribble Spark</sub>
