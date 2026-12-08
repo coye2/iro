@@ -63,6 +63,16 @@ Plain HTML/CSS/JS, no framework, no build step besides packing.
 - **Stamps**: 15 sets now (added Farm, Jungle, Faces, Play).
 - **Open a picture** (grown-ups area): a parent picks a coloring page they already have (a download or a phone photo of a printed page). `toLineArt()` uses adaptive thresholding against the local average (so shadows don't become ink), drops ink touching the photo edge and small specks, and thickens lines by 1px so tap-to-fill doesn't leak. Saved on the device only in IndexedDB `iro-my-pages`, shown under the "My pages" category. This is how families can color pages of characters Iro can't legally ship (Disney etc.). Iro never stores or shares those pages; don't add any upload or sharing of them.
 
+## 3c. Learning (Dec 8)
+
+Owner request: lots of simple, fun learning for ages 2 to 7 (spelling, colors, animals).
+- **Talking**: `say()` uses the device's built-in speech (`speechSynthesis`, offline on iOS). Grown-ups toggle 🗣️ (`state.settings.talk`, saved in prefs). Says color names when a swatch is picked, stamp names (animals say their sound), and page intros.
+- **Word card** (`#wordCard`, `showWord()`): big letter tiles that pop in one by one, a line of text, and a 🔊 replay button. Sits at the top of the canvas with `pointer-events: none` except the button.
+- **Learn pages** (`public/learn.js`, `window.IRO_LEARN`): 26 ABC pages ("A is for Apple": outlined Aa plus the word) and 10 counting pages (outlined number, that many shapes, the number word). Opening one spells the word / counts out loud. New picker category 🎓 Learn = these + every animal page Iro has a fact for.
+- **Animal facts**: `ANIMALS` (sound + one simple true fact, ~60 animals), `SYN` (kitty→cat, pony→horse...), `animalFor(page)` matches page titles. Keep facts simple and true; check any new ones.
+- **Color game** (🎯 side button, only on coloring pages): highlights a part on `#hintCanvas` and asks for a color by name. Right color = cheer and next round; wrong = "That's red. Can you find pink?". 5 rounds. Color names come from `colorName(hex)` (hue/lightness buckets).
+- Tested with a stubbed `speechSynthesis` (headless browsers have no voice): exact phrases checked, game played through 5 rounds. Not yet heard on a real iPhone.
+
 ## 4. Coloring page streaming (important)
 
 Pages are not stored in Iro. The Worker route `/oc/(thumb|art)/<id>` fetches from Openclipart (`/image/200px/<id>` for thumbs, `/download/<id>` for SVG art, `/image/800px/<id>` if the SVG is huge), then caches at Cloudflare's edge for 30 days. Only IDs in `library.js` are allowed (it's not an open proxy).

@@ -115,7 +115,7 @@
     currentAction: null, activeRandom: null, isRestoring: false, replaying: false, stopReplay: false,
     canvasHasDrawing: false, resizeTimer: null, sheetHideTimer: null, saveTimer: null,
     currentArtworkId: null, db: null, audioContext: null,
-    settings: { sound: true, haptics: true }, parentHoldFrame: 0, parentHoldStarted: 0,
+    settings: { sound: true, haptics: true, talk: true }, parentHoldFrame: 0, parentHoldStarted: 0,
     deleteAllArmedUntil: 0, pendingDelete: new Map()
   };
 
@@ -149,6 +149,7 @@
     registerServiceWorker();
     bindBackup();
     bindPages();
+    bindLearn();
     bindMyPages();
     document.getElementById('fillStyles')?.addEventListener('click', e => { const b = e.target.closest('[data-fill]'); if (!b) return; state.fillStyle = b.dataset.fill; renderFillStyles(); playSound('tap'); haptic(8); showToast('🪣'); });
     syncFillUI();
@@ -324,7 +325,7 @@
       button.setAttribute('aria-label', `Choose ${color}`);
       button.classList.toggle('is-selected', color.toLowerCase() === state.color.toLowerCase());
       button.addEventListener('click', () => {
-        state.color = color; renderColors(); renderSwatches(); updateCurrentColorUI(); closeSheets(); playSound('tap'); haptic(10);
+        state.color = color; renderColors(); renderSwatches(); updateCurrentColorUI(); closeSheets(); playSound('tap'); haptic(10); sayColor(color);
       });
       colorGrid.appendChild(button);
     });
@@ -343,7 +344,7 @@
       button.setAttribute('aria-label', `Choose ${stamp} stamp`);
       button.classList.toggle('is-selected', stamp === state.stamp);
       button.addEventListener('click', () => {
-        state.stamp = stamp; selectTool('stamp', false); renderStamps(); closeSheets(); showToast(stamp); playSound('magic'); haptic(15);
+        state.stamp = stamp; selectTool('stamp', false); renderStamps(); closeSheets(); showToast(stamp); playSound('magic'); haptic(15); const sw = STAMP_WORDS[stamp]; if (sw) { const a = ANIMALS[sw]; showWord(sw, a ? `A ${sw} says ${a[0]}!` : '', stamp); say(a ? `${cap(sw)}! A ${sw} says ${a[0]}.` : `${cap(sw)}!`); }
       });
       stampGrid.appendChild(button);
     });
@@ -357,7 +358,7 @@
       button.setAttribute('aria-label', `Choose ${color}`);
       button.classList.toggle('is-selected', color.toLowerCase() === state.color.toLowerCase());
       button.addEventListener('click', () => {
-        state.color = color; renderSwatches(); renderColors(); updateCurrentColorUI(); playSound('tap'); haptic(8);
+        state.color = color; renderSwatches(); renderColors(); updateCurrentColorUI(); playSound('tap'); haptic(8); sayColor(color);
       });
       swatchesEl.appendChild(button);
     });
@@ -873,9 +874,9 @@
   function cancelParentHold(){cancelAnimationFrame(state.parentHoldFrame);state.parentHoldFrame=0;state.parentHoldStarted=0;parentHoldButton.style.setProperty('--hold-progress','0%');}
 
   function toggleSetting(name){state.settings[name]=!state.settings[name];updateSettingsUI();savePreferences();if(name==='sound'&&state.settings.sound)playSound('magic');if(name==='haptics'&&state.settings.haptics)haptic(20);}
-  function updateSettingsUI(){soundToggle.setAttribute('aria-pressed',String(state.settings.sound));hapticsToggle.setAttribute('aria-pressed',String(state.settings.haptics));}
-  function loadPreferences(){try{const saved=JSON.parse(localStorage.getItem(KEYS.prefs)||'{}');if(saved.backgroundId)state.backgroundId=saved.backgroundId;if(saved.symmetry)state.symmetry=saved.symmetry;if(typeof saved.sound==='boolean')state.settings.sound=saved.sound;if(typeof saved.haptics==='boolean')state.settings.haptics=saved.haptics;}catch(_){}}
-  function savePreferences(){try{localStorage.setItem(KEYS.prefs,JSON.stringify({backgroundId:state.backgroundId,symmetry:state.symmetry,sound:state.settings.sound,haptics:state.settings.haptics}));}catch(_){}}
+  function updateSettingsUI(){document.getElementById('talkToggle')?.setAttribute('aria-pressed',String(state.settings.talk));soundToggle.setAttribute('aria-pressed',String(state.settings.sound));hapticsToggle.setAttribute('aria-pressed',String(state.settings.haptics));}
+  function loadPreferences(){try{const saved=JSON.parse(localStorage.getItem(KEYS.prefs)||'{}');if(typeof saved.talk==='boolean')state.settings.talk=saved.talk;if(saved.backgroundId)state.backgroundId=saved.backgroundId;if(saved.symmetry)state.symmetry=saved.symmetry;if(typeof saved.sound==='boolean')state.settings.sound=saved.sound;if(typeof saved.haptics==='boolean')state.settings.haptics=saved.haptics;}catch(_){}}
+  function savePreferences(){try{localStorage.setItem(KEYS.prefs,JSON.stringify({backgroundId:state.backgroundId,symmetry:state.symmetry,sound:state.settings.sound,haptics:state.settings.haptics,talk:state.settings.talk}));}catch(_){}}
 
   function openDatabase(){return new Promise((resolve,reject)=>{const request=indexedDB.open('scribble-spark-v4',1);request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains('artworks')){const store=db.createObjectStore('artworks',{keyPath:'id'});store.createIndex('updatedAt','updatedAt');}};request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});}
   function dbTransaction(mode='readonly'){return state.db.transaction('artworks',mode).objectStore('artworks');}
@@ -928,13 +929,14 @@
   const CAT_ORDER = ['animals','ocean','dinosaurs','space','vehicles','food','nature','fantasy','seasonal','letters','patterns','everyday'];
   LIBRARY.sort((a, b) => a.level - b.level || CAT_ORDER.indexOf(a.cat) - CAT_ORDER.indexOf(b.cat));
   const PAGES_MINE = []; // pages a grown-up opened from their own pictures (kept on this device)
-  const PAGES = [...(Array.isArray(window.IRO_PAGES) ? window.IRO_PAGES : []).map(p => ({ ...p, hidden: true })), ...LIBRARY];
+  const LEARN = Array.isArray(window.IRO_LEARN) ? window.IRO_LEARN : [];
+  const PAGES = [...LEARN, ...(Array.isArray(window.IRO_PAGES) ? window.IRO_PAGES : []).map(p => ({ ...p, hidden: true })), ...LIBRARY];
   const OC = 'https://openclipart.org';
   const remoteArt = p => `./oc/art/${p.oc}`;   // streamed through Iro's own Worker
   const remoteThumb = p => `./oc/thumb/${p.oc}`;
   let pageQuery = '';
   // Picture buttons so kids who can't read yet can still find things.
-  const PAGE_CATS = [['all','🌈','All'],['little','🧸','Little ones'],['animals','🐶','Animals'],['ocean','🐠','Ocean'],['dinosaurs','🦕','Dinos'],['space','🚀','Space'],['vehicles','🚗','Things that go'],['nature','🌸','Nature'],['fantasy','👑','Magic'],['food','🍦','Food'],['seasonal','🎁','Holidays'],['letters','🔤','ABC 123'],['patterns','🔷','Patterns'],['everyday','🏠','Everyday'],['mine','📷','My pages']];
+  const PAGE_CATS = [['all','🌈','All'],['learn','🎓','Learn'],['little','🧸','Little ones'],['animals','🐶','Animals'],['ocean','🐠','Ocean'],['dinosaurs','🦕','Dinos'],['space','🚀','Space'],['vehicles','🚗','Things that go'],['nature','🌸','Nature'],['fantasy','👑','Magic'],['food','🍦','Food'],['seasonal','🎁','Holidays'],['letters','🔤','ABC 123'],['patterns','🔷','Patterns'],['everyday','🏠','Everyday'],['mine','📷','My pages']];
   const LINE_COLOR = '#1f1a33', LINE_WIDTH = { 1: 7, 2: 5.5, 3: 4 };
   let pageCat = 'all', lineJob = 0, clip = null, clipFrame = 0;
   const maskCanvas = document.createElement('canvas'), maskCtx = maskCanvas.getContext('2d');
@@ -951,7 +953,8 @@
   async function setPage(id) {
     let page = id ? findPage(id) : null;
     if (!page && id && String(id).startsWith('my-')) { await loadMyPages(); page = findPage(id); }
-    state.pageId = page ? page.id : null; state.completedShown = false; state.regions = null;
+    state.pageId = page ? page.id : null; state.completedShown = false; state.regions = null; stopGame(true);
+    document.body.classList.toggle('is-coloring-page', !!page);
     frame.classList.toggle('is-coloring', !!page);
     if (!page) { lineCtx.setTransform(1,0,0,1,0,0); lineCtx.clearRect(0,0,lineCanvas.width,lineCanvas.height); return; }
     state.pageBox = pageBoxFor(state.cssW, state.cssH);
@@ -1032,7 +1035,7 @@
     const img = ctx.getImageData(r.x0, r.y0, w, h), d = img.data, c = hexToRgba(hex), paint = fillPainter([c[0], c[1], c[2]], r);
     for (let y = 0; y < h; y++) { const row = (r.y0 + y) * R.W + r.x0; for (let x = 0; x < w; x++) if (R.labels[row + x] === L) { const k = (y * w + x) * 4, col = paint(r.x0 + x, r.y0 + y); d[k] = col[0]; d[k + 1] = col[1]; d[k + 2] = col[2]; d[k + 3] = 255; } }
     ctx.putImageData(img, r.x0, r.y0);
-    if (!state.replaying) setTimeout(checkCompletion, 30);
+    if (!state.replaying) { setTimeout(checkCompletion, 30); gameFilled(L, hex); }
   }
 
   // Brush strokes in coloring mode: keep what was there outside the start area,
@@ -1104,11 +1107,11 @@
 
   const escapeText = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function renderPages() {
-    document.getElementById('pageCats').innerHTML = PAGE_CATS.filter(([id]) => id === 'all' || id === 'little' || (id === 'mine' ? PAGES_MINE.length : PAGES.some(p => !p.hidden && p.cat === id)))
+    document.getElementById('pageCats').innerHTML = PAGE_CATS.filter(([id]) => id === 'all' || id === 'little' || id === 'learn' || (id === 'mine' ? PAGES_MINE.length : PAGES.some(p => !p.hidden && p.cat === id)))
       .map(([id, icon, name]) => `<button type="button" class="page-cat" data-cat="${id}" aria-pressed="${id === pageCat}" aria-label="${name}"><span aria-hidden="true">${icon}</span><small>${name}</small></button>`).join('');
     const q = pageQuery.trim().toLowerCase();
     const ALL = [...PAGES_MINE, ...PAGES];
-    const inCat = p => pageCat === 'all' || (pageCat === 'little' ? p.level === 1 : p.cat === pageCat);
+    const inCat = p => pageCat === 'all' || (pageCat === 'little' ? p.level === 1 : pageCat === 'learn' ? !!p.learn || !!animalFor(p) : p.cat === pageCat);
     const list = ALL.filter(p => !p.hidden && inCat(p) && (!q || p.title.toLowerCase().includes(q) || p.cat.includes(q)));
     const blank = pageCat === 'all' && !q ? `<button type="button" class="page-card page-blank" data-page=""><span class="page-thumb"><span>+</span></span><b>Blank page</b><small>Draw anything</small></button>` : '';
     document.getElementById('pageCount').textContent = list.length ? `${list.length} pages` : 'No pages match';
@@ -1124,7 +1127,7 @@
     if (id) { state.backgroundId = 'paper'; renderBackground(); renderBackgrounds(); await setPage(id); if (state.tool !== 'fill') selectTool('fill', false); }
     closePanel('pagesPanel');
     const page = findPage(id);
-    if (page) cheer(page.level === 1 ? 'Tap a shape to color it!' : 'Tap to fill, or color with a brush!');
+    if (page && !learnAbout(page)) cheer(page.level === 1 ? 'Tap a shape to color it!' : 'Tap to fill, or color with a brush!');
   }
   function bindPages() {
     document.getElementById('pagesButton')?.addEventListener('click', () => openPages());
@@ -1357,6 +1360,172 @@
     document.getElementById('importPageInput')?.addEventListener('change', importPage);
     document.getElementById('clearMyPagesButton')?.addEventListener('click', clearMyPages);
     loadMyPages();
+  }
+
+  // ---- Learning --------------------------------------------------------------
+  // Talking words (the device's own voice, works offline), word cards that spell
+  // things out, a color game, letters and numbers pages, and simple animal facts.
+  const cap = w => w.charAt(0).toUpperCase() + w.slice(1);
+  let voice = null;
+  function pickVoice() { try { const vs = speechSynthesis.getVoices(); voice = vs.find(v => /en[-_]US/i.test(v.lang) && /Samantha|Google US|Aria|Jenny/i.test(v.name)) || vs.find(v => /^en/i.test(v.lang)) || null; } catch (_) {} }
+  if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.addEventListener?.('voiceschanged', pickVoice); }
+  function say(parts) {
+    if (!state.settings.talk || !('speechSynthesis' in window)) return;
+    try {
+      speechSynthesis.cancel();
+      (Array.isArray(parts) ? parts : [parts]).forEach(t => { const u = new SpeechSynthesisUtterance(t); if (voice) u.voice = voice; u.lang = voice?.lang || 'en-US'; u.rate = .85; u.pitch = 1.15; speechSynthesis.speak(u); });
+    } catch (_) {}
+  }
+  function spellParts(word) { const w = word.replace(/[^a-z]/gi, ''); return w.length && w.length <= 8 ? [...w.toUpperCase()].map(l => l + '.') : []; }
+
+  // Word card: big letter tiles that light up one by one, with a replay button.
+  let wordTimer = 0, lastSay = null;
+  function showWord(word, line, emoji, speak) {
+    const card = document.getElementById('wordCard'); if (!card) return;
+    const letters = [...word.toUpperCase()];
+    card.querySelector('.wc-emoji').textContent = emoji || '';
+    card.querySelector('.wc-word').innerHTML = letters.map((l, i) => l === ' ' ? '<i class="wc-gap"></i>' : `<b style="--i:${i}">${l === '-' ? '‑' : l}</b>`).join('');
+    card.querySelector('.wc-line').textContent = line || '';
+    lastSay = speak || null;
+    card.hidden = false; card.classList.remove('is-visible'); void card.offsetWidth; card.classList.add('is-visible');
+    clearTimeout(wordTimer); wordTimer = setTimeout(() => { card.classList.remove('is-visible'); setTimeout(() => { card.hidden = true; }, 300); }, 6000);
+  }
+
+  // Color names for any color in the palettes.
+  function colorName(hex) {
+    const [r, g, b] = hexToRgba(hex).map(v => v / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+    const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+    if (s < .18) return l < .2 ? 'black' : l > .88 ? 'white' : 'gray';
+    let h = 0; if (d) { h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h * 60 + 360) % 360; }
+    if ((h < 40 && l < .3) || (h >= 15 && h < 45 && s < .45 && l < .45)) return 'brown';
+    if (h < 12 || h >= 345) return l > .72 ? 'pink' : 'red';
+    if (h < 42) return 'orange';
+    if (h < 68) return 'yellow';
+    if (h < 165) return 'green';
+    if (h < 255) return 'blue';
+    if (h < 290) return 'purple';
+    return 'pink';
+  }
+  function sayColor(hex) { const n = colorName(hex); if (game) return; showWord(n, '', '', n); say(cap(n) + '!'); const sw = document.querySelector('.wc-emoji'); if (sw) sw.innerHTML = `<span class="wc-chip" style="background:${hex}"></span>`; }
+
+  // Animals: sound and one simple true fact.
+  const ANIMALS = {
+    cat: ['meow', 'Cats love to nap. They sleep for much of the day.'], dog: ['woof', 'Dogs can smell much better than people can.'],
+    cow: ['moo', 'Cows give us milk.'], pig: ['oink', 'Pigs roll in mud to stay cool.'], sheep: ['baa', 'Sheep grow wool, and we make warm sweaters from it.'],
+    horse: ['neigh', 'Horses can sleep standing up.'], duck: ['quack', 'Ducks have feathers that keep them dry in the water.'],
+    chicken: ['cluck cluck', 'Hens lay eggs.'], rooster: ['cock-a-doodle-doo', 'Roosters crow early in the morning.'], chick: ['cheep cheep', 'Chicks hatch out of eggs.'],
+    owl: ['hoo hoo', 'Owls can turn their heads very far around.'], lion: ['roar', 'Lions live together in family groups called prides.'],
+    tiger: ['roar', 'Every tiger has its own stripe pattern.'], elephant: ['toot', 'Elephants use their long trunks to smell, drink and pick things up.'],
+    monkey: ['ooh ooh ah ah', 'Monkeys love to climb trees.'], bear: ['grr', 'Some bears sleep through the whole winter.'],
+    frog: ['ribbit', 'Frogs start life as tadpoles in the water.'], bee: ['buzz', 'Bees make honey.'], bird: ['tweet tweet', 'Birds are the only animals with feathers.'],
+    fish: ['blub blub', 'Fish breathe underwater with gills.'], whale: ['whoosh', 'The blue whale is the biggest animal that ever lived.'],
+    dolphin: ['click click', 'Dolphins breathe air, so they swim up to the top to breathe.'], shark: ['chomp', 'Sharks grow new teeth all their lives.'],
+    turtle: ['snap', 'Turtles carry their home, a hard shell, on their back.'], snake: ['hiss', 'Snakes have no legs.'],
+    rabbit: ['sniff sniff', 'Rabbits have long ears to hear very well.'], mouse: ['squeak', 'Mice have long tails.'],
+    butterfly: ['flutter', 'Butterflies start life as caterpillars.'], giraffe: ['hum', 'Giraffes are the tallest animals.'],
+    zebra: ['neigh', 'Every zebra has its own stripes.'], penguin: ['squawk', 'Penguins cannot fly, but they swim very fast.'],
+    goat: ['maa', 'Goats love to climb.'], donkey: ['hee-haw', 'Donkeys have very big ears.'], goose: ['honk', 'Geese fly together in a V shape.'],
+    crab: ['click click', 'Crabs walk sideways.'], octopus: ['blub', 'An octopus has eight arms.'], snail: ['slurp', 'Snails carry their shell on their back.'],
+    ant: ['tap tap', 'Ants work together as a team.'], dinosaur: ['roar', 'Dinosaurs lived a very, very long time ago.'], fox: ['yip', 'Foxes have big bushy tails.'],
+    deer: ['bleat', 'Deer can run fast and jump high.'], camel: ['grunt', 'Camels can go a long time without drinking water.'],
+    kangaroo: ['boing', 'Kangaroos carry their babies in a pouch.'], squirrel: ['chitter', 'Squirrels hide nuts to eat later.'],
+    hedgehog: ['sniff', 'Hedgehogs are covered in prickly spines.'], parrot: ['squawk', 'Some parrots can copy words.'], eagle: ['screech', 'Eagles can see very far away.'],
+    crocodile: ['snap', 'Crocodiles have very strong jaws.'], seal: ['arf arf', 'Seals swim in cold oceans.'], swan: ['honk', 'Swans have long necks.'],
+    ladybug: ['tap tap', 'Ladybugs are a kind of beetle.'], panda: ['munch', 'Pandas eat bamboo almost all day.'], koala: ['munch', 'Koalas sleep most of the day in trees.'],
+    wolf: ['awoo', 'Wolves live in groups called packs.'], llama: ['hum', 'Llamas hum to talk to each other.'], flamingo: ['honk', 'Flamingos are pink because of the food they eat.'],
+    hippo: ['grunt', 'Hippos spend most of the day in water.'], unicorn: ['neigh', 'Unicorns are make-believe. Let’s imagine one!']
+  };
+  const SYN = { kitty: 'cat', kitten: 'cat', kittens: 'cat', puppy: 'dog', puppies: 'dog', hen: 'chicken', bunny: 'rabbit', hare: 'rabbit', dino: 'dinosaur', rex: 'dinosaur', 'trex': 'dinosaur', stegosaurus: 'dinosaur', triceratops: 'dinosaur', brontosaurus: 'dinosaur', terrier: 'dog', spaniel: 'dog', beagle: 'dog', poodle: 'dog', bulldog: 'dog', pony: 'horse', foal: 'horse', calf: 'cow', lamb: 'sheep', piglet: 'pig', duckling: 'duck', gander: 'goose', geese: 'goose', alligator: 'crocodile', gator: 'crocodile', bumblebee: 'bee', honeybee: 'bee', ladybird: 'ladybug', mice: 'mouse', fishes: 'fish', goldfish: 'fish', catfish: 'fish', trout: 'fish', salmon: 'fish', orca: 'whale', reindeer: 'deer', moose: 'deer', ape: 'monkey', gorilla: 'monkey', chimp: 'monkey' };
+  const STAMP_WORDS = { '🐶':'dog','🐱':'cat','🐰':'rabbit','🐻':'bear','🐼':'panda','🐨':'koala','🦊':'fox','🐯':'tiger','🦁':'lion','🐮':'cow','🐷':'pig','🐸':'frog','🐵':'monkey','🐔':'chicken','🐥':'chick','🐣':'chick','🦉':'owl','🐧':'penguin','🦒':'giraffe','🐘':'elephant','🦓':'zebra','🦔':'hedgehog','🐿️':'squirrel','🐢':'turtle','🦄':'unicorn','🐠':'fish','🐟':'fish','🐡':'fish','🐬':'dolphin','🐳':'whale','🦈':'shark','🐙':'octopus','🦀':'crab','🦭':'seal','🦋':'butterfly','🐝':'bee','🐞':'ladybug','🐌':'snail','🐜':'ant','🦕':'dinosaur','🦖':'dinosaur','🐊':'crocodile','🐄':'cow','🐖':'pig','🐑':'sheep','🐐':'goat','🐓':'rooster','🦆':'duck','🐴':'horse','🐇':'rabbit','🐕':'dog','🐈':'cat','🐒':'monkey','🦜':'parrot','🐍':'snake','🦛':'hippo','🦩':'flamingo','🍓':'strawberry','🍒':'cherry','🍎':'apple','🍌':'banana','🍉':'watermelon','🍇':'grapes','🍑':'peach','🍍':'pineapple','🥕':'carrot','🌽':'corn','🍦':'ice cream','🍩':'donut','🍪':'cookie','🧁':'cupcake','🍰':'cake','🍕':'pizza','🌸':'flower','🌻':'sunflower','🌷':'tulip','🌹':'rose','🍄':'mushroom','🌳':'tree','☀️':'sun','🌙':'moon','⭐':'star','🌈':'rainbow','❄️':'snowflake','⛄':'snowman','☁️':'cloud','🚀':'rocket','🚗':'car','🚌':'bus','🚒':'fire truck','🚂':'train','✈️':'airplane','🚁':'helicopter','⛵':'boat','🚲':'bike','🎈':'balloon','🎁':'present','🎂':'birthday cake','👑':'crown','💖':'heart','🧸':'teddy bear','🪁':'kite','⚽':'ball','🎸':'guitar','🥁':'drum','🎹':'piano' };
+  function animalFor(page) {
+    if (!page || !page.title) return null;
+    const words = page.title.toLowerCase().replace(/[^a-z\s-]/g, ' ').split(/[\s-]+/).filter(Boolean);
+    for (let i = words.length - 1; i >= 0; i--) { let w = words[i]; if (SYN[w]) w = SYN[w]; if (!ANIMALS[w] && w.endsWith('s') && ANIMALS[w.slice(0, -1)]) w = w.slice(0, -1); if (ANIMALS[w]) return w; }
+    return null;
+  }
+
+  // What Iro says and shows when a page opens. Returns true if it said something.
+  function learnAbout(page) {
+    if (page.learn === 'letter') {
+      const w = page.word.toLowerCase();
+      showWord(page.word, `${page.letter} is for ${w}`, page.emoji, null);
+      say([`${page.letter}.`, `${page.letter} is for ${w}.`, ...spellParts(w), `${cap(w)}!`]);
+      lastSay = [`${page.letter} is for ${w}.`, ...spellParts(w), `${cap(w)}!`];
+      return true;
+    }
+    if (page.learn === 'number') {
+      const count = Array.from({ length: page.number }, (_, i) => String(i + 1));
+      showWord(String(page.number), `Count the ${page.shape}: ${count.join(', ')}`, '', null);
+      say([`${cap(page.word)}!`, `Let's count the ${page.shape}.`, ...count.map(c => c + '.'), `${cap(page.word)}!`]);
+      lastSay = [`${cap(page.word)}!`, ...count.map(c => c + '.')];
+      return true;
+    }
+    const a = animalFor(page);
+    if (a) {
+      const [sound, fact] = ANIMALS[a];
+      showWord(a, `${cap(a)}s say “${sound}”. ${fact}`, '', null);
+      lastSay = [`${cap(a)}!`, `A ${a} says ${sound}.`, fact, ...(a.length <= 6 ? [`${cap(a)} is spelled`, ...spellParts(a)] : [])];
+      say(lastSay);
+      return true;
+    }
+    return false;
+  }
+
+  // Color game: Iro lights up a part and asks for a color. Five rounds.
+  let game = null;
+  function startGame() {
+    if (!state.regions || !state.pageId) { cheer('Pick a coloring page first!'); return; }
+    game = { round: 0, rounds: 5 }; selectTool('fill', false); state.fillStyle = 'solid';
+    document.body.classList.add('is-playing'); nextRound();
+  }
+  function stopGame(silent) {
+    if (!game) return; game = null; document.body.classList.remove('is-playing');
+    const h = document.getElementById('hintCanvas'); if (h) h.getContext('2d').clearRect(0, 0, h.width, h.height);
+    if (!silent) cheer('See you next game!');
+  }
+  function nextRound() {
+    const R = state.regions; if (!game || !R) return;
+    const total = R.colorable.reduce((n, L) => n + R.info[L].count, 0);
+    let pool = R.colorable.filter(L => R.info[L].count >= total * .02 && L !== game.L);
+    const blank = pool.filter(L => { const s = R.info[L].seed, x = s % R.W, y = (s - x) / R.W; return ctx.getImageData(x, y, 1, 1).data[3] < 20; });
+    if (blank.length) pool = blank;
+    if (!pool.length) { finishGame(); return; }
+    const names = [...new Set(palettes[state.paletteIndex].colors.map(colorName))].filter(n => !['white', 'gray', 'black'].includes(n));
+    game.L = pool[Math.floor(Math.random() * pool.length)];
+    const fresh = names.filter(n => n !== game.want);
+    game.want = (fresh.length ? fresh : names)[Math.floor(Math.random() * (fresh.length || names.length))] || 'red';
+    drawHint(game.L, palettes[state.paletteIndex].colors.find(c => colorName(c) === game.want));
+    showWord(game.want, `Color the glowing part ${game.want}!`, '🎯', null);
+    lastSay = [`Can you color the glowing part ${game.want}?`];
+    say(lastSay);
+  }
+  function drawHint(L, hex) {
+    const R = state.regions, h = document.getElementById('hintCanvas'); if (!R || !h) return;
+    h.width = R.W; h.height = R.H; const c = h.getContext('2d'), r = R.info[L], w = r.x1 - r.x0 + 1, hh = r.y1 - r.y0 + 1, img = c.createImageData(w, hh), rgb = hexToRgba(hex || '#7b5cf0');
+    for (let y = 0; y < hh; y++) { const row = (r.y0 + y) * R.W + r.x0; for (let x = 0; x < w; x++) if (R.labels[row + x] === L) { const k = (y * w + x) * 4; img.data[k] = rgb[0]; img.data[k + 1] = rgb[1]; img.data[k + 2] = rgb[2]; img.data[k + 3] = 150; } }
+    c.clearRect(0, 0, h.width, h.height); c.putImageData(img, r.x0, r.y0);
+  }
+  function gameFilled(L, hex) {
+    if (!game || L !== game.L) return;
+    const got = colorName(hex);
+    if (got === game.want) {
+      game.round++; const h = document.getElementById('hintCanvas'); h.getContext('2d').clearRect(0, 0, h.width, h.height);
+      celebrate(12); playSound('magic'); haptic([15, 30, 15]);
+      const praise = ['Yes! That is ' + game.want + '!', 'Great job!', 'You got it!', 'Super coloring!', 'Wonderful!'][game.round % 5];
+      cheer(praise); say(praise);
+      if (game.round >= game.rounds) setTimeout(finishGame, 1500); else setTimeout(nextRound, 1800);
+    } else {
+      const msg = `That's ${got}. Can you find ${game.want}?`;
+      showWord(game.want, msg, '🎯', null); say(msg); lastSay = [msg];
+    }
+  }
+  function finishGame() { if (!game) return; stopGame(true); cheer('Color champion!'); celebrate(30); say('You are a color champion!'); }
+
+  function bindLearn() {
+    document.getElementById('talkToggle')?.addEventListener('click', () => { toggleSetting('talk'); if (state.settings.talk) say('Hi! I can talk!'); else try { speechSynthesis.cancel(); } catch (_) {} });
+    document.getElementById('wordSay')?.addEventListener('click', e => { e.stopPropagation(); if (lastSay) say(lastSay); else { const w = document.querySelector('.wc-word')?.textContent || ''; say([...spellParts(w), cap(w.toLowerCase()) + '!']); } });
+    document.getElementById('gameButton')?.addEventListener('click', () => { if (game) stopGame(); else startGame(); });
+    updateSettingsUI();
   }
 
   initialize();

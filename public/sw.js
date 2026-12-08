@@ -1,4 +1,4 @@
-const CACHE = 'iro-v5-8';
+const CACHE = 'iro-v5-9';
 const LIBRARY_CACHE = 'iro-library-v1'; // streamed pages a kid has opened, kept for offline
 const ASSETS = [
   './',
@@ -7,6 +7,7 @@ const ASSETS = [
   './app.js',
   './pages.js',
   './library.js',
+  './learn.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
