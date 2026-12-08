@@ -1,0 +1,107 @@
+# Handoff: Iro (for ChatGPT / Codex / any agent picking this up)
+
+Read this first. It covers what Iro is, how the code fits together, how deploys work through kinako, what's done, what's left, and the rules.
+
+## 1. What Iro is
+
+Kids' drawing and coloring PWA. Formerly Scribble Spark (a free-drawing app on Cloudflare Pages). Rebranded to Iro (いろ, "color"), tagline "Your little art buddy". Mascot: rainbow paint blob with a purple beret and a paintbrush (public/icons/mascot.png). Do not redraw, restyle or replace the mascot.
+
+- Live: https://iro.pwr97pnmkn.workers.dev (Cloudflare Worker named `iro`)
+- Repo: coye2/iro, branch `main`
+- Also listed in the owner's own PWA store, Bento.
+
+## 2. How deploys work: the kinako workflow
+
+The owner works from an iPhone with no PC. kinako is their terminal PWA, itself a Cloudflare Worker (`cfterm`) holding their Cloudflare API token and a GitHub token. It runs Cloudflare and GitHub commands from the phone.
+
+**The loop for every change:**
+1. You (the agent) edit `public/`, run `node build.mjs`, commit, and push to `main` on coye2/iro.
+2. You give the owner this command on its own short line to copy:
+   ```
+   gh-deploy coye2/iro
+   ```
+3. kinako reads the repo from GitHub, takes `wrangler.jsonc` (name `iro`, main `worker.js`) and uploads `worker.js` as the Worker. Live in seconds.
+
+To deploy a branch instead of main: `gh-deploy coye2/iro@branch-name`.
+
+**What gh-deploy supports and doesn't:**
+- Relative imports, `node:` / `cloudflare:` imports and Node built-ins only. No npm packages.
+- No `assets` binding, hyperdrive, vectorize, browser, workflows, or `wrangler.toml` (use `wrangler.jsonc`).
+- That's why `build.mjs` exists: it packs every file in `public/` into `worker.js` as base64, so the Worker serves the whole app with no assets binding. **Always run `node build.mjs` and commit `worker.js`**, or the deploy ships the old app.
+- Anything gh-deploy can't do: write a `.sh` file the owner runs in a GitHub Codespace with `bash file.sh`.
+
+**Other kinako commands you might ask the owner to run:**
+- `gh <METHOD> <path> [json]`: any GitHub API call. Example (create a repo): `gh POST /user/repos {"name":"new-repo","private":true}`. Example (make Iro public): `gh PATCH /repos/coye2/iro {"private":false}`.
+- `workers`, `cat <worker>`, `secrets <worker>`, `api <METHOD> <path> [json]` for raw Cloudflare API.
+
+kinako cannot update Cloudflare **Pages** projects. The old `scribble-spark.pages.dev` is a Pages site, and only a dashboard upload can change it (see section 7).
+
+## 3. Code map
+
+Plain HTML/CSS/JS, no framework, no build step besides packing.
+
+- `public/index.html`: layout. Canvas stack inside `#canvasFrame` (bottom to top): `#backgroundCanvas`, `#drawingCanvas` (paint, gets pointer events), `#strokeCanvas` (live stroke layer), `#lineCanvas` (coloring page line art). Plus sheets (palette, colors, backgrounds, symmetry, stamps), panels (gallery, grown-ups, pages), splash, mascot cheer card.
+- `public/app.js`: one IIFE. The original Scribble Spark engine plus Iro additions, marked with section comments:
+  - **Iro additions**: splash, storage migration, service worker registration with one-time reload on update, backup export/import.
+  - **Coloring pages**: page model, `setPage`, `renderLines`, `buildRegions` (labels every closed area of the line art), `fillRegion` (exact tap-to-fill), region clipping that keeps brush strokes inside the area they started in, finish detection plus mascot cheer, page picker (picture categories, Little ones, Surprise me, search).
+  - **Smart bucket** (`floodFill`): free-drawing fill with gap closing (square dilation), fills under soft line edges, recolors.
+  - **Smooth strokes**: input easing plus midpoint quadratic curves (`beginSmooth`, `smoothPoint`, `strokeTo`, `endSmooth`). Pencil, marker and brush paint on `#strokeCanvas` at full strength, shown at tool opacity, and get committed on pointer up (no darker beads where pieces overlap).
+- `public/styles.css`: original styles plus an "Iro design" section appended at the end that overrides them (clean white, violet accent `#7b5cf0`). Edit the Iro section, not the old rules.
+- `public/sw.js`: precaches the app shell (bump `CACHE` on every release, e.g. `iro-v5-6` to `iro-v5-7`). Requests to `/oc/` go to `iro-library-v1`, cache-first, so opened pages work offline.
+- `public/library.js`: `window.IRO_LIBRARY`, the vetted Openclipart pages: `[id, title, category, level 1-3, aspect ratio, useSvg]`.
+- `public/pages.js`: the 35 original hand-drawn pages. **Hidden** from the picker (the owner didn't like them) but kept so saved pictures made on them still open. Don't delete.
+- `build.mjs`: packs `public/` into `worker.js`, and adds the Openclipart streaming route.
+- `worker.js`: generated. Serves the app plus `/oc/thumb/<id>` and `/oc/art/<id>`.
+
+## 4. Coloring page streaming (important)
+
+Pages are not stored in Iro. The Worker route `/oc/(thumb|art)/<id>` fetches from Openclipart (`/image/200px/<id>` for thumbs, `/download/<id>` for SVG art, `/image/800px/<id>` if the SVG is huge), then caches at Cloudflare's edge for 30 days. Only IDs in `library.js` are allowed (it's not an open proxy).
+
+**Why not load Openclipart directly from the app:** Openclipart sends `Access-Control-Allow-Origin` twice. Real browsers treat that as invalid CORS and block the image, so thumbnails and pages failed. Same-origin streaming through the Worker avoids it. Don't "simplify" this back to direct URLs.
+
+When a page loads, `renderLines` fits the picture into the square page box and turns white into transparent (alpha from darkness), so only dark lines sit on top of the paint. `buildRegions` then labels the closed areas.
+
+**Adding more pages:** use `tools/library/` (collect, analyze, review by eye, build_catalog), then `node build.mjs`. Every new page must be looked at by eye. Rules: public domain only (Openclipart CC0 is fine). No real people or portraits, no religious figures, no weapons or violence, no glamour or adult content, no trademarked characters, no text-heavy sheets, nothing cluttered or partly colored.
+
+**Content rule from the owner discussion:** do not pull pages from Crayola or other "free to print" sites. Free to print at home isn't free to put in an app, and many are licensed characters.
+
+## 5. Storage and migration (don't break existing users)
+
+- Artwork: IndexedDB database `scribble-spark-v4`, store `artworks`. The name is intentionally unchanged from Scribble Spark. Don't rename it.
+- localStorage: `iro-current-id`, `iro-prefs`, `iro-storage-migrated-v1`, `iro-welcomed`. Old `scribble-spark-*` keys are copied once and left in place.
+- An artwork can carry `pageId` and `pageBox` (where the page sat on screen) so paint lines up with the lines after reload or rotation.
+- Backups: grown-ups area, Save a backup / Open a backup. JSON format `{app:'iro', format:1, prefs, artworks}`.
+
+## 6. Testing that's been done (repeat it after changes)
+
+Playwright (Python) against `python3 -m http.server` in `public/`, at phone size (390x844, DPR 2-3) and tablet (1180x820):
+- Old Scribble Spark build updated in place to Iro: art, current picture and prefs all carry over.
+- Background bug: the canvas fills the frame after the frame resizes without a window resize. This was the "background cut in half, can't draw at the bottom on mobile" bug, now fixed.
+- Offline reload after the service worker installs.
+- Backup export, then import into a fresh copy.
+- Coloring: tap-fill stays in one area. A brush stroke leaving its area gets trimmed back. The finish cheer fires only after the main pieces are colored. Paint stays aligned after reload and rotation.
+- Smart bucket: a circle with a 4px gap fills inside only, no rim, recolor works, outside fill leaves the inside alone. About 0.2s at DPR 3.
+- Streaming: tested by routing `/oc/*` to local copies **with the duplicate CORS header reproduced**. Not yet confirmed on a real phone after the latest deploy. Ask the owner.
+
+Note for test browsers: navigator.vibrate warnings are expected (no real tap).
+
+## 7. Open items / next steps
+
+1. Confirm on the owner's iPhone that thumbnails and pages load after `gh-deploy coye2/iro`.
+2. Difficulty levels in `library.js` are computer-guessed and some are wrong (e.g. the bald eagle is marked easy). Fix by hand.
+3. Pinch to zoom and pan for small areas (don't scroll the page by accident; keep the coloring accurate).
+4. Pattern and texture fills.
+5. Side action buttons still use emoji icons. Make them consistent with the new coloring-pages icon style.
+6. Performance: move `buildRegions` and the smart bucket to a Web Worker with OffscreenCanvas where supported (with fallback). Undo stores full PNG snapshots (14 max). Consider a lighter undo.
+7. Parental gate for Save/Share (export), external links.
+8. The old address `scribble-spark.pages.dev` still runs the old app. A "Scribble Spark is now Iro" moving page exists (owner has `scribble-spark-moved.zip`, which links to the Worker URL). It needs a one-time upload in the Cloudflare dashboard (Workers & Pages, then scribble-spark, then Create deployment). Not done yet.
+9. Bento store listing for Iro: update its description when features change.
+
+## 8. Rules the owner cares about
+
+- Be conservative with usage: small steps, don't run big exploratory jobs without asking.
+- No "AI slop" in the UI: no generic gradients, filler text, decorative junk. Real app polish (look at iOS App Store / Material for reference).
+- Don't claim something works unless it's been tested. Say what wasn't verified.
+- Every push to main should be followed by the `gh-deploy coye2/iro` line for the owner.
+- PowerShell on the owner's PC is run by their own assistant, Takumi. Hand PowerShell commands to Takumi, don't run them yourself.
+- Keep the mascot exactly as supplied.
