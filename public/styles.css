@@ -421,3 +421,9 @@ html, body { overflow-x: hidden; }
 @media (min-width: 700px) { .buddy { width: 76px; height: 76px; } .buddy-bubble { bottom: 84px; } }
 @media (prefers-reduced-motion: reduce) { .buddy-body, .buddy-shadow, .buddy.is-asleep .buddy-body { animation: none !important; } .buddy-zzz i { animation: none; opacity: .8; } }
 .buddy-bubble::after { content: ""; position: absolute; left: 18px; bottom: -7px; width: 14px; height: 14px; background: #fff; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); transform: rotate(45deg); border-bottom-right-radius: 3px; }
+
+/* Iro only pops in when it has something to say, then slides back out */
+.buddy { transition: opacity .25s ease, transform .5s cubic-bezier(.2,.9,.3,1.25); }
+.buddy.is-away { transform: translate(-115%, 35%) rotate(-25deg); opacity: 0; pointer-events: none; transition: opacity .3s ease .1s, transform .45s cubic-bezier(.6,0,.8,.4); }
+.buddy.is-away .buddy-bubble { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .buddy, .buddy.is-away { transition: opacity .2s; transform: none; } }

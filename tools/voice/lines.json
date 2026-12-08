@@ -1,0 +1,1590 @@
+[
+ {
+  "key": "a",
+  "text": "A!"
+ },
+ {
+  "key": "a is for apple",
+  "text": "A is for apple."
+ },
+ {
+  "key": "apple",
+  "text": "Apple!"
+ },
+ {
+  "key": "b",
+  "text": "B!"
+ },
+ {
+  "key": "b is for bear",
+  "text": "B is for bear."
+ },
+ {
+  "key": "bear",
+  "text": "Bear!"
+ },
+ {
+  "key": "c",
+  "text": "C!"
+ },
+ {
+  "key": "c is for cat",
+  "text": "C is for cat."
+ },
+ {
+  "key": "cat",
+  "text": "Cat!"
+ },
+ {
+  "key": "d",
+  "text": "D!"
+ },
+ {
+  "key": "d is for dog",
+  "text": "D is for dog."
+ },
+ {
+  "key": "dog",
+  "text": "Dog!"
+ },
+ {
+  "key": "e",
+  "text": "E!"
+ },
+ {
+  "key": "e is for egg",
+  "text": "E is for egg."
+ },
+ {
+  "key": "egg",
+  "text": "Egg!"
+ },
+ {
+  "key": "f",
+  "text": "F!"
+ },
+ {
+  "key": "f is for fish",
+  "text": "F is for fish."
+ },
+ {
+  "key": "fish",
+  "text": "Fish!"
+ },
+ {
+  "key": "g",
+  "text": "G!"
+ },
+ {
+  "key": "g is for grapes",
+  "text": "G is for grapes."
+ },
+ {
+  "key": "grapes",
+  "text": "Grapes!"
+ },
+ {
+  "key": "h",
+  "text": "H!"
+ },
+ {
+  "key": "h is for horse",
+  "text": "H is for horse."
+ },
+ {
+  "key": "horse",
+  "text": "Horse!"
+ },
+ {
+  "key": "i",
+  "text": "I!"
+ },
+ {
+  "key": "i is for ice cream",
+  "text": "I is for ice cream."
+ },
+ {
+  "key": "ice cream",
+  "text": "Ice cream!"
+ },
+ {
+  "key": "j",
+  "text": "J!"
+ },
+ {
+  "key": "j is for juice",
+  "text": "J is for juice."
+ },
+ {
+  "key": "juice",
+  "text": "Juice!"
+ },
+ {
+  "key": "k",
+  "text": "K!"
+ },
+ {
+  "key": "k is for kite",
+  "text": "K is for kite."
+ },
+ {
+  "key": "kite",
+  "text": "Kite!"
+ },
+ {
+  "key": "l",
+  "text": "L!"
+ },
+ {
+  "key": "l is for lion",
+  "text": "L is for lion."
+ },
+ {
+  "key": "lion",
+  "text": "Lion!"
+ },
+ {
+  "key": "m",
+  "text": "M!"
+ },
+ {
+  "key": "m is for moon",
+  "text": "M is for moon."
+ },
+ {
+  "key": "moon",
+  "text": "Moon!"
+ },
+ {
+  "key": "n",
+  "text": "N!"
+ },
+ {
+  "key": "n is for nut",
+  "text": "N is for nut."
+ },
+ {
+  "key": "nut",
+  "text": "Nut!"
+ },
+ {
+  "key": "o",
+  "text": "O!"
+ },
+ {
+  "key": "o is for owl",
+  "text": "O is for owl."
+ },
+ {
+  "key": "owl",
+  "text": "Owl!"
+ },
+ {
+  "key": "p",
+  "text": "P!"
+ },
+ {
+  "key": "p is for pig",
+  "text": "P is for pig."
+ },
+ {
+  "key": "pig",
+  "text": "Pig!"
+ },
+ {
+  "key": "q",
+  "text": "Q!"
+ },
+ {
+  "key": "q is for queen",
+  "text": "Q is for queen."
+ },
+ {
+  "key": "queen",
+  "text": "Queen!"
+ },
+ {
+  "key": "r",
+  "text": "R!"
+ },
+ {
+  "key": "r is for rainbow",
+  "text": "R is for rainbow."
+ },
+ {
+  "key": "rainbow",
+  "text": "Rainbow!"
+ },
+ {
+  "key": "s",
+  "text": "S!"
+ },
+ {
+  "key": "s is for sun",
+  "text": "S is for sun."
+ },
+ {
+  "key": "sun",
+  "text": "Sun!"
+ },
+ {
+  "key": "t",
+  "text": "T!"
+ },
+ {
+  "key": "t is for tree",
+  "text": "T is for tree."
+ },
+ {
+  "key": "tree",
+  "text": "Tree!"
+ },
+ {
+  "key": "u",
+  "text": "U!"
+ },
+ {
+  "key": "u is for umbrella",
+  "text": "U is for umbrella."
+ },
+ {
+  "key": "umbrella",
+  "text": "Umbrella!"
+ },
+ {
+  "key": "v",
+  "text": "V!"
+ },
+ {
+  "key": "v is for van",
+  "text": "V is for van."
+ },
+ {
+  "key": "van",
+  "text": "Van!"
+ },
+ {
+  "key": "w",
+  "text": "W!"
+ },
+ {
+  "key": "w is for whale",
+  "text": "W is for whale."
+ },
+ {
+  "key": "whale",
+  "text": "Whale!"
+ },
+ {
+  "key": "x",
+  "text": "X!"
+ },
+ {
+  "key": "x is for xylophone",
+  "text": "X is for xylophone."
+ },
+ {
+  "key": "xylophone",
+  "text": "Xylophone!"
+ },
+ {
+  "key": "y",
+  "text": "Y!"
+ },
+ {
+  "key": "y is for yo yo",
+  "text": "Y is for yo-yo."
+ },
+ {
+  "key": "yo yo",
+  "text": "Yo-yo!"
+ },
+ {
+  "key": "z",
+  "text": "Z!"
+ },
+ {
+  "key": "z is for zebra",
+  "text": "Z is for zebra."
+ },
+ {
+  "key": "zebra",
+  "text": "Zebra!"
+ },
+ {
+  "key": "one",
+  "text": "One!"
+ },
+ {
+  "key": "let's count the circles",
+  "text": "Let's count the circles."
+ },
+ {
+  "key": "two",
+  "text": "Two!"
+ },
+ {
+  "key": "let's count the stars",
+  "text": "Let's count the stars."
+ },
+ {
+  "key": "three",
+  "text": "Three!"
+ },
+ {
+  "key": "let's count the hearts",
+  "text": "Let's count the hearts."
+ },
+ {
+  "key": "four",
+  "text": "Four!"
+ },
+ {
+  "key": "let's count the squares",
+  "text": "Let's count the squares."
+ },
+ {
+  "key": "five",
+  "text": "Five!"
+ },
+ {
+  "key": "six",
+  "text": "Six!"
+ },
+ {
+  "key": "seven",
+  "text": "Seven!"
+ },
+ {
+  "key": "eight",
+  "text": "Eight!"
+ },
+ {
+  "key": "nine",
+  "text": "Nine!"
+ },
+ {
+  "key": "ten",
+  "text": "Ten!"
+ },
+ {
+  "key": "1",
+  "text": "One!"
+ },
+ {
+  "key": "2",
+  "text": "Two!"
+ },
+ {
+  "key": "3",
+  "text": "Three!"
+ },
+ {
+  "key": "4",
+  "text": "Four!"
+ },
+ {
+  "key": "5",
+  "text": "Five!"
+ },
+ {
+  "key": "6",
+  "text": "Six!"
+ },
+ {
+  "key": "7",
+  "text": "Seven!"
+ },
+ {
+  "key": "8",
+  "text": "Eight!"
+ },
+ {
+  "key": "9",
+  "text": "Nine!"
+ },
+ {
+  "key": "10",
+  "text": "Ten!"
+ },
+ {
+  "key": "a cat says meow",
+  "text": "A cat says meow."
+ },
+ {
+  "key": "cats love to nap they sleep for much of the day",
+  "text": "Cats love to nap. They sleep for much of the day."
+ },
+ {
+  "key": "a dog says woof",
+  "text": "A dog says woof."
+ },
+ {
+  "key": "dogs can smell much better than people can",
+  "text": "Dogs can smell much better than people can."
+ },
+ {
+  "key": "cow",
+  "text": "Cow!"
+ },
+ {
+  "key": "a cow says moo",
+  "text": "A cow says moo."
+ },
+ {
+  "key": "cows give us milk",
+  "text": "Cows give us milk."
+ },
+ {
+  "key": "a pig says oink",
+  "text": "A pig says oink."
+ },
+ {
+  "key": "pigs roll in mud to stay cool",
+  "text": "Pigs roll in mud to stay cool."
+ },
+ {
+  "key": "sheep",
+  "text": "Sheep!"
+ },
+ {
+  "key": "a sheep says baa",
+  "text": "A sheep says baa."
+ },
+ {
+  "key": "sheep grow wool and we make warm sweaters from it",
+  "text": "Sheep grow wool, and we make warm sweaters from it."
+ },
+ {
+  "key": "a horse says neigh",
+  "text": "A horse says neigh."
+ },
+ {
+  "key": "horses can sleep standing up",
+  "text": "Horses can sleep standing up."
+ },
+ {
+  "key": "duck",
+  "text": "Duck!"
+ },
+ {
+  "key": "a duck says quack",
+  "text": "A duck says quack."
+ },
+ {
+  "key": "ducks have feathers that keep them dry in the water",
+  "text": "Ducks have feathers that keep them dry in the water."
+ },
+ {
+  "key": "chicken",
+  "text": "Chicken!"
+ },
+ {
+  "key": "a chicken says cluck cluck",
+  "text": "A chicken says cluck cluck."
+ },
+ {
+  "key": "hens lay eggs",
+  "text": "Hens lay eggs."
+ },
+ {
+  "key": "rooster",
+  "text": "Rooster!"
+ },
+ {
+  "key": "a rooster says cock a doodle doo",
+  "text": "A rooster says cock-a-doodle-doo."
+ },
+ {
+  "key": "roosters crow early in the morning",
+  "text": "Roosters crow early in the morning."
+ },
+ {
+  "key": "chick",
+  "text": "Chick!"
+ },
+ {
+  "key": "a chick says cheep cheep",
+  "text": "A chick says cheep cheep."
+ },
+ {
+  "key": "chicks hatch out of eggs",
+  "text": "Chicks hatch out of eggs."
+ },
+ {
+  "key": "a owl says hoo hoo",
+  "text": "A owl says hoo hoo."
+ },
+ {
+  "key": "owls can turn their heads very far around",
+  "text": "Owls can turn their heads very far around."
+ },
+ {
+  "key": "a lion says roar",
+  "text": "A lion says roar."
+ },
+ {
+  "key": "lions live together in family groups called prides",
+  "text": "Lions live together in family groups called prides."
+ },
+ {
+  "key": "tiger",
+  "text": "Tiger!"
+ },
+ {
+  "key": "a tiger says roar",
+  "text": "A tiger says roar."
+ },
+ {
+  "key": "every tiger has its own stripe pattern",
+  "text": "Every tiger has its own stripe pattern."
+ },
+ {
+  "key": "elephant",
+  "text": "Elephant!"
+ },
+ {
+  "key": "a elephant says toot",
+  "text": "A elephant says toot."
+ },
+ {
+  "key": "elephants use their long trunks to smell drink and pick things up",
+  "text": "Elephants use their long trunks to smell, drink and pick things up."
+ },
+ {
+  "key": "monkey",
+  "text": "Monkey!"
+ },
+ {
+  "key": "a monkey says ooh ooh ah ah",
+  "text": "A monkey says ooh ooh ah ah."
+ },
+ {
+  "key": "monkeys love to climb trees",
+  "text": "Monkeys love to climb trees."
+ },
+ {
+  "key": "a bear says grr",
+  "text": "A bear says grr."
+ },
+ {
+  "key": "some bears sleep through the whole winter",
+  "text": "Some bears sleep through the whole winter."
+ },
+ {
+  "key": "frog",
+  "text": "Frog!"
+ },
+ {
+  "key": "a frog says ribbit",
+  "text": "A frog says ribbit."
+ },
+ {
+  "key": "frogs start life as tadpoles in the water",
+  "text": "Frogs start life as tadpoles in the water."
+ },
+ {
+  "key": "bee",
+  "text": "Bee!"
+ },
+ {
+  "key": "a bee says buzz",
+  "text": "A bee says buzz."
+ },
+ {
+  "key": "bees make honey",
+  "text": "Bees make honey."
+ },
+ {
+  "key": "bird",
+  "text": "Bird!"
+ },
+ {
+  "key": "a bird says tweet tweet",
+  "text": "A bird says tweet tweet."
+ },
+ {
+  "key": "birds are the only animals with feathers",
+  "text": "Birds are the only animals with feathers."
+ },
+ {
+  "key": "a fish says blub blub",
+  "text": "A fish says blub blub."
+ },
+ {
+  "key": "fish breathe underwater with gills",
+  "text": "Fish breathe underwater with gills."
+ },
+ {
+  "key": "a whale says whoosh",
+  "text": "A whale says whoosh."
+ },
+ {
+  "key": "the blue whale is the biggest animal that ever lived",
+  "text": "The blue whale is the biggest animal that ever lived."
+ },
+ {
+  "key": "dolphin",
+  "text": "Dolphin!"
+ },
+ {
+  "key": "a dolphin says click click",
+  "text": "A dolphin says click click."
+ },
+ {
+  "key": "dolphins breathe air so they swim up to the top to breathe",
+  "text": "Dolphins breathe air, so they swim up to the top to breathe."
+ },
+ {
+  "key": "shark",
+  "text": "Shark!"
+ },
+ {
+  "key": "a shark says chomp",
+  "text": "A shark says chomp."
+ },
+ {
+  "key": "sharks grow new teeth all their lives",
+  "text": "Sharks grow new teeth all their lives."
+ },
+ {
+  "key": "turtle",
+  "text": "Turtle!"
+ },
+ {
+  "key": "a turtle says snap",
+  "text": "A turtle says snap."
+ },
+ {
+  "key": "turtles carry their home a hard shell on their back",
+  "text": "Turtles carry their home, a hard shell, on their back."
+ },
+ {
+  "key": "snake",
+  "text": "Snake!"
+ },
+ {
+  "key": "a snake says hiss",
+  "text": "A snake says hiss."
+ },
+ {
+  "key": "snakes have no legs",
+  "text": "Snakes have no legs."
+ },
+ {
+  "key": "rabbit",
+  "text": "Rabbit!"
+ },
+ {
+  "key": "a rabbit says sniff sniff",
+  "text": "A rabbit says sniff sniff."
+ },
+ {
+  "key": "rabbits have long ears to hear very well",
+  "text": "Rabbits have long ears to hear very well."
+ },
+ {
+  "key": "mouse",
+  "text": "Mouse!"
+ },
+ {
+  "key": "a mouse says squeak",
+  "text": "A mouse says squeak."
+ },
+ {
+  "key": "mice have long tails",
+  "text": "Mice have long tails."
+ },
+ {
+  "key": "butterfly",
+  "text": "Butterfly!"
+ },
+ {
+  "key": "a butterfly says flutter",
+  "text": "A butterfly says flutter."
+ },
+ {
+  "key": "butterflies start life as caterpillars",
+  "text": "Butterflies start life as caterpillars."
+ },
+ {
+  "key": "giraffe",
+  "text": "Giraffe!"
+ },
+ {
+  "key": "a giraffe says hum",
+  "text": "A giraffe says hum."
+ },
+ {
+  "key": "giraffes are the tallest animals",
+  "text": "Giraffes are the tallest animals."
+ },
+ {
+  "key": "a zebra says neigh",
+  "text": "A zebra says neigh."
+ },
+ {
+  "key": "every zebra has its own stripes",
+  "text": "Every zebra has its own stripes."
+ },
+ {
+  "key": "penguin",
+  "text": "Penguin!"
+ },
+ {
+  "key": "a penguin says squawk",
+  "text": "A penguin says squawk."
+ },
+ {
+  "key": "penguins cannot fly but they swim very fast",
+  "text": "Penguins cannot fly, but they swim very fast."
+ },
+ {
+  "key": "goat",
+  "text": "Goat!"
+ },
+ {
+  "key": "a goat says maa",
+  "text": "A goat says maa."
+ },
+ {
+  "key": "goats love to climb",
+  "text": "Goats love to climb."
+ },
+ {
+  "key": "donkey",
+  "text": "Donkey!"
+ },
+ {
+  "key": "a donkey says hee haw",
+  "text": "A donkey says hee-haw."
+ },
+ {
+  "key": "donkeys have very big ears",
+  "text": "Donkeys have very big ears."
+ },
+ {
+  "key": "goose",
+  "text": "Goose!"
+ },
+ {
+  "key": "a goose says honk",
+  "text": "A goose says honk."
+ },
+ {
+  "key": "geese fly together in a v shape",
+  "text": "Geese fly together in a V shape."
+ },
+ {
+  "key": "crab",
+  "text": "Crab!"
+ },
+ {
+  "key": "a crab says click click",
+  "text": "A crab says click click."
+ },
+ {
+  "key": "crabs walk sideways",
+  "text": "Crabs walk sideways."
+ },
+ {
+  "key": "octopus",
+  "text": "Octopus!"
+ },
+ {
+  "key": "a octopus says blub",
+  "text": "A octopus says blub."
+ },
+ {
+  "key": "an octopus has eight arms",
+  "text": "An octopus has eight arms."
+ },
+ {
+  "key": "snail",
+  "text": "Snail!"
+ },
+ {
+  "key": "a snail says slurp",
+  "text": "A snail says slurp."
+ },
+ {
+  "key": "snails carry their shell on their back",
+  "text": "Snails carry their shell on their back."
+ },
+ {
+  "key": "ant",
+  "text": "Ant!"
+ },
+ {
+  "key": "a ant says tap tap",
+  "text": "A ant says tap tap."
+ },
+ {
+  "key": "ants work together as a team",
+  "text": "Ants work together as a team."
+ },
+ {
+  "key": "dinosaur",
+  "text": "Dinosaur!"
+ },
+ {
+  "key": "a dinosaur says roar",
+  "text": "A dinosaur says roar."
+ },
+ {
+  "key": "dinosaurs lived a very very long time ago",
+  "text": "Dinosaurs lived a very, very long time ago."
+ },
+ {
+  "key": "fox",
+  "text": "Fox!"
+ },
+ {
+  "key": "a fox says yip",
+  "text": "A fox says yip."
+ },
+ {
+  "key": "foxes have big bushy tails",
+  "text": "Foxes have big bushy tails."
+ },
+ {
+  "key": "deer",
+  "text": "Deer!"
+ },
+ {
+  "key": "a deer says bleat",
+  "text": "A deer says bleat."
+ },
+ {
+  "key": "deer can run fast and jump high",
+  "text": "Deer can run fast and jump high."
+ },
+ {
+  "key": "camel",
+  "text": "Camel!"
+ },
+ {
+  "key": "a camel says grunt",
+  "text": "A camel says grunt."
+ },
+ {
+  "key": "camels can go a long time without drinking water",
+  "text": "Camels can go a long time without drinking water."
+ },
+ {
+  "key": "kangaroo",
+  "text": "Kangaroo!"
+ },
+ {
+  "key": "a kangaroo says boing",
+  "text": "A kangaroo says boing."
+ },
+ {
+  "key": "kangaroos carry their babies in a pouch",
+  "text": "Kangaroos carry their babies in a pouch."
+ },
+ {
+  "key": "squirrel",
+  "text": "Squirrel!"
+ },
+ {
+  "key": "a squirrel says chitter",
+  "text": "A squirrel says chitter."
+ },
+ {
+  "key": "squirrels hide nuts to eat later",
+  "text": "Squirrels hide nuts to eat later."
+ },
+ {
+  "key": "hedgehog",
+  "text": "Hedgehog!"
+ },
+ {
+  "key": "a hedgehog says sniff",
+  "text": "A hedgehog says sniff."
+ },
+ {
+  "key": "hedgehogs are covered in prickly spines",
+  "text": "Hedgehogs are covered in prickly spines."
+ },
+ {
+  "key": "parrot",
+  "text": "Parrot!"
+ },
+ {
+  "key": "a parrot says squawk",
+  "text": "A parrot says squawk."
+ },
+ {
+  "key": "some parrots can copy words",
+  "text": "Some parrots can copy words."
+ },
+ {
+  "key": "eagle",
+  "text": "Eagle!"
+ },
+ {
+  "key": "a eagle says screech",
+  "text": "A eagle says screech."
+ },
+ {
+  "key": "eagles can see very far away",
+  "text": "Eagles can see very far away."
+ },
+ {
+  "key": "crocodile",
+  "text": "Crocodile!"
+ },
+ {
+  "key": "a crocodile says snap",
+  "text": "A crocodile says snap."
+ },
+ {
+  "key": "crocodiles have very strong jaws",
+  "text": "Crocodiles have very strong jaws."
+ },
+ {
+  "key": "seal",
+  "text": "Seal!"
+ },
+ {
+  "key": "a seal says arf arf",
+  "text": "A seal says arf arf."
+ },
+ {
+  "key": "seals swim in cold oceans",
+  "text": "Seals swim in cold oceans."
+ },
+ {
+  "key": "swan",
+  "text": "Swan!"
+ },
+ {
+  "key": "a swan says honk",
+  "text": "A swan says honk."
+ },
+ {
+  "key": "swans have long necks",
+  "text": "Swans have long necks."
+ },
+ {
+  "key": "ladybug",
+  "text": "Ladybug!"
+ },
+ {
+  "key": "a ladybug says tap tap",
+  "text": "A ladybug says tap tap."
+ },
+ {
+  "key": "ladybugs are a kind of beetle",
+  "text": "Ladybugs are a kind of beetle."
+ },
+ {
+  "key": "panda",
+  "text": "Panda!"
+ },
+ {
+  "key": "a panda says munch",
+  "text": "A panda says munch."
+ },
+ {
+  "key": "pandas eat bamboo almost all day",
+  "text": "Pandas eat bamboo almost all day."
+ },
+ {
+  "key": "koala",
+  "text": "Koala!"
+ },
+ {
+  "key": "a koala says munch",
+  "text": "A koala says munch."
+ },
+ {
+  "key": "koalas sleep most of the day in trees",
+  "text": "Koalas sleep most of the day in trees."
+ },
+ {
+  "key": "wolf",
+  "text": "Wolf!"
+ },
+ {
+  "key": "a wolf says awoo",
+  "text": "A wolf says awoo."
+ },
+ {
+  "key": "wolves live in groups called packs",
+  "text": "Wolves live in groups called packs."
+ },
+ {
+  "key": "llama",
+  "text": "Llama!"
+ },
+ {
+  "key": "a llama says hum",
+  "text": "A llama says hum."
+ },
+ {
+  "key": "llamas hum to talk to each other",
+  "text": "Llamas hum to talk to each other."
+ },
+ {
+  "key": "flamingo",
+  "text": "Flamingo!"
+ },
+ {
+  "key": "a flamingo says honk",
+  "text": "A flamingo says honk."
+ },
+ {
+  "key": "flamingos are pink because of the food they eat",
+  "text": "Flamingos are pink because of the food they eat."
+ },
+ {
+  "key": "hippo",
+  "text": "Hippo!"
+ },
+ {
+  "key": "a hippo says grunt",
+  "text": "A hippo says grunt."
+ },
+ {
+  "key": "hippos spend most of the day in water",
+  "text": "Hippos spend most of the day in water."
+ },
+ {
+  "key": "unicorn",
+  "text": "Unicorn!"
+ },
+ {
+  "key": "a unicorn says neigh",
+  "text": "A unicorn says neigh."
+ },
+ {
+  "key": "unicorns are make believe let's imagine one",
+  "text": "Unicorns are make-believe. Let’s imagine one!"
+ },
+ {
+  "key": "strawberry",
+  "text": "Strawberry!"
+ },
+ {
+  "key": "cherry",
+  "text": "Cherry!"
+ },
+ {
+  "key": "banana",
+  "text": "Banana!"
+ },
+ {
+  "key": "watermelon",
+  "text": "Watermelon!"
+ },
+ {
+  "key": "peach",
+  "text": "Peach!"
+ },
+ {
+  "key": "pineapple",
+  "text": "Pineapple!"
+ },
+ {
+  "key": "carrot",
+  "text": "Carrot!"
+ },
+ {
+  "key": "corn",
+  "text": "Corn!"
+ },
+ {
+  "key": "donut",
+  "text": "Donut!"
+ },
+ {
+  "key": "cookie",
+  "text": "Cookie!"
+ },
+ {
+  "key": "cupcake",
+  "text": "Cupcake!"
+ },
+ {
+  "key": "cake",
+  "text": "Cake!"
+ },
+ {
+  "key": "pizza",
+  "text": "Pizza!"
+ },
+ {
+  "key": "flower",
+  "text": "Flower!"
+ },
+ {
+  "key": "sunflower",
+  "text": "Sunflower!"
+ },
+ {
+  "key": "tulip",
+  "text": "Tulip!"
+ },
+ {
+  "key": "rose",
+  "text": "Rose!"
+ },
+ {
+  "key": "mushroom",
+  "text": "Mushroom!"
+ },
+ {
+  "key": "star",
+  "text": "Star!"
+ },
+ {
+  "key": "snowflake",
+  "text": "Snowflake!"
+ },
+ {
+  "key": "snowman",
+  "text": "Snowman!"
+ },
+ {
+  "key": "cloud",
+  "text": "Cloud!"
+ },
+ {
+  "key": "rocket",
+  "text": "Rocket!"
+ },
+ {
+  "key": "car",
+  "text": "Car!"
+ },
+ {
+  "key": "bus",
+  "text": "Bus!"
+ },
+ {
+  "key": "fire truck",
+  "text": "Fire truck!"
+ },
+ {
+  "key": "train",
+  "text": "Train!"
+ },
+ {
+  "key": "airplane",
+  "text": "Airplane!"
+ },
+ {
+  "key": "helicopter",
+  "text": "Helicopter!"
+ },
+ {
+  "key": "boat",
+  "text": "Boat!"
+ },
+ {
+  "key": "bike",
+  "text": "Bike!"
+ },
+ {
+  "key": "balloon",
+  "text": "Balloon!"
+ },
+ {
+  "key": "present",
+  "text": "Present!"
+ },
+ {
+  "key": "birthday cake",
+  "text": "Birthday cake!"
+ },
+ {
+  "key": "crown",
+  "text": "Crown!"
+ },
+ {
+  "key": "heart",
+  "text": "Heart!"
+ },
+ {
+  "key": "teddy bear",
+  "text": "Teddy bear!"
+ },
+ {
+  "key": "ball",
+  "text": "Ball!"
+ },
+ {
+  "key": "guitar",
+  "text": "Guitar!"
+ },
+ {
+  "key": "drum",
+  "text": "Drum!"
+ },
+ {
+  "key": "piano",
+  "text": "Piano!"
+ },
+ {
+  "key": "red",
+  "text": "Red!"
+ },
+ {
+  "key": "that's red",
+  "text": "That's red."
+ },
+ {
+  "key": "pink",
+  "text": "Pink!"
+ },
+ {
+  "key": "that's pink",
+  "text": "That's pink."
+ },
+ {
+  "key": "orange",
+  "text": "Orange!"
+ },
+ {
+  "key": "that's orange",
+  "text": "That's orange."
+ },
+ {
+  "key": "yellow",
+  "text": "Yellow!"
+ },
+ {
+  "key": "that's yellow",
+  "text": "That's yellow."
+ },
+ {
+  "key": "green",
+  "text": "Green!"
+ },
+ {
+  "key": "that's green",
+  "text": "That's green."
+ },
+ {
+  "key": "blue",
+  "text": "Blue!"
+ },
+ {
+  "key": "that's blue",
+  "text": "That's blue."
+ },
+ {
+  "key": "purple",
+  "text": "Purple!"
+ },
+ {
+  "key": "that's purple",
+  "text": "That's purple."
+ },
+ {
+  "key": "brown",
+  "text": "Brown!"
+ },
+ {
+  "key": "that's brown",
+  "text": "That's brown."
+ },
+ {
+  "key": "black",
+  "text": "Black!"
+ },
+ {
+  "key": "that's black",
+  "text": "That's black."
+ },
+ {
+  "key": "white",
+  "text": "White!"
+ },
+ {
+  "key": "that's white",
+  "text": "That's white."
+ },
+ {
+  "key": "gray",
+  "text": "Gray!"
+ },
+ {
+  "key": "that's gray",
+  "text": "That's gray."
+ },
+ {
+  "key": "can you color the glowing part red",
+  "text": "Can you color the glowing part red?"
+ },
+ {
+  "key": "yes that is red",
+  "text": "Yes! That is red!"
+ },
+ {
+  "key": "can you find red",
+  "text": "Can you find red?"
+ },
+ {
+  "key": "find the glowing part and color it red",
+  "text": "Find the glowing part and color it red!"
+ },
+ {
+  "key": "can you color the glowing part pink",
+  "text": "Can you color the glowing part pink?"
+ },
+ {
+  "key": "yes that is pink",
+  "text": "Yes! That is pink!"
+ },
+ {
+  "key": "can you find pink",
+  "text": "Can you find pink?"
+ },
+ {
+  "key": "find the glowing part and color it pink",
+  "text": "Find the glowing part and color it pink!"
+ },
+ {
+  "key": "can you color the glowing part orange",
+  "text": "Can you color the glowing part orange?"
+ },
+ {
+  "key": "yes that is orange",
+  "text": "Yes! That is orange!"
+ },
+ {
+  "key": "can you find orange",
+  "text": "Can you find orange?"
+ },
+ {
+  "key": "find the glowing part and color it orange",
+  "text": "Find the glowing part and color it orange!"
+ },
+ {
+  "key": "can you color the glowing part yellow",
+  "text": "Can you color the glowing part yellow?"
+ },
+ {
+  "key": "yes that is yellow",
+  "text": "Yes! That is yellow!"
+ },
+ {
+  "key": "can you find yellow",
+  "text": "Can you find yellow?"
+ },
+ {
+  "key": "find the glowing part and color it yellow",
+  "text": "Find the glowing part and color it yellow!"
+ },
+ {
+  "key": "can you color the glowing part green",
+  "text": "Can you color the glowing part green?"
+ },
+ {
+  "key": "yes that is green",
+  "text": "Yes! That is green!"
+ },
+ {
+  "key": "can you find green",
+  "text": "Can you find green?"
+ },
+ {
+  "key": "find the glowing part and color it green",
+  "text": "Find the glowing part and color it green!"
+ },
+ {
+  "key": "can you color the glowing part blue",
+  "text": "Can you color the glowing part blue?"
+ },
+ {
+  "key": "yes that is blue",
+  "text": "Yes! That is blue!"
+ },
+ {
+  "key": "can you find blue",
+  "text": "Can you find blue?"
+ },
+ {
+  "key": "find the glowing part and color it blue",
+  "text": "Find the glowing part and color it blue!"
+ },
+ {
+  "key": "can you color the glowing part purple",
+  "text": "Can you color the glowing part purple?"
+ },
+ {
+  "key": "yes that is purple",
+  "text": "Yes! That is purple!"
+ },
+ {
+  "key": "can you find purple",
+  "text": "Can you find purple?"
+ },
+ {
+  "key": "find the glowing part and color it purple",
+  "text": "Find the glowing part and color it purple!"
+ },
+ {
+  "key": "can you color the glowing part brown",
+  "text": "Can you color the glowing part brown?"
+ },
+ {
+  "key": "yes that is brown",
+  "text": "Yes! That is brown!"
+ },
+ {
+  "key": "can you find brown",
+  "text": "Can you find brown?"
+ },
+ {
+  "key": "find the glowing part and color it brown",
+  "text": "Find the glowing part and color it brown!"
+ },
+ {
+  "key": "great job",
+  "text": "Great job!"
+ },
+ {
+  "key": "you got it",
+  "text": "You got it!"
+ },
+ {
+  "key": "super coloring",
+  "text": "Super coloring!"
+ },
+ {
+  "key": "wonderful",
+  "text": "Wonderful!"
+ },
+ {
+  "key": "you are a color champion",
+  "text": "You are a color champion!"
+ },
+ {
+  "key": "hi i can talk",
+  "text": "Hi! I can talk!"
+ },
+ {
+  "key": "let's spell it",
+  "text": "Let's spell it!"
+ },
+ {
+  "key": "oops that's okay",
+  "text": "Oops! That’s okay."
+ },
+ {
+  "key": "no problem let's try again",
+  "text": "No problem, let’s try again!"
+ },
+ {
+  "key": "undo is magic",
+  "text": "Undo is magic!"
+ },
+ {
+  "key": "a fresh new page",
+  "text": "A fresh new page!"
+ },
+ {
+  "key": "let's make something new",
+  "text": "Let’s make something new!"
+ },
+ {
+  "key": "ooh pretty",
+  "text": "Ooh, pretty!"
+ },
+ {
+  "key": "i love that color",
+  "text": "I love that color!"
+ },
+ {
+  "key": "you're a real artist",
+  "text": "You’re a real artist!"
+ },
+ {
+  "key": "so creative",
+  "text": "So creative!"
+ },
+ {
+  "key": "wow look at that",
+  "text": "Wow, look at that!"
+ },
+ {
+  "key": "keep going it looks great",
+  "text": "Keep going, it looks great!"
+ },
+ {
+  "key": "tap a shape with the paint bucket to fill it",
+  "text": "Tap a shape with the paint bucket to fill it."
+ },
+ {
+  "key": "try the game i'll ask you for colors",
+  "text": "Try the target game! I’ll ask you for colors."
+ },
+ {
+  "key": "brushes stay inside the lines on coloring pages",
+  "text": "Brushes stay inside the lines on coloring pages."
+ },
+ {
+  "key": "tap the book to find coloring pages",
+  "text": "Tap the book to find coloring pages!"
+ },
+ {
+  "key": "try the rainbow brush",
+  "text": "Try the rainbow brush!"
+ },
+ {
+  "key": "stamps are fun tap the star",
+  "text": "Stamps are fun! Tap the star."
+ },
+ {
+  "key": "try stripes or dots on the paint bucket",
+  "text": "Try stripes or dots on the paint bucket!"
+ },
+ {
+  "key": "tap anywhere to stamp",
+  "text": "Tap anywhere to stamp!"
+ },
+ {
+  "key": "you're doing great",
+  "text": "You’re doing great!"
+ },
+ {
+  "key": "every picture you make is special",
+  "text": "Every picture you make is special."
+ },
+ {
+  "key": "let's make something happy together",
+  "text": "Let’s make something happy together!"
+ },
+ {
+  "key": "hold me for a hug",
+  "text": "Hold me for a hug!"
+ },
+ {
+  "key": "oh hi again",
+  "text": "Oh! Hi again!"
+ },
+ {
+  "key": "hi i'm back",
+  "text": "Hi! I’m back!"
+ },
+ {
+  "key": "that tickles",
+  "text": "That tickles!"
+ },
+ {
+  "key": "aww a hug thank you",
+  "text": "Aww, a hug! Thank you!"
+ },
+ {
+  "key": "you're my best friend",
+  "text": "You’re my best friend!"
+ },
+ {
+  "key": "hi let's make something",
+  "text": "Hi! Let’s make something!"
+ }
+]

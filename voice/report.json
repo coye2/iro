@@ -1,0 +1,2384 @@
+{
+ "a": {
+  "text": "A!",
+  "heard": "A.",
+  "wer": 0,
+  "sec": 0.43
+ },
+ "c": {
+  "text": "C!",
+  "heard": "See?",
+  "wer": 0,
+  "sec": 0.63
+ },
+ "c is for cat": {
+  "text": "C is for cat.",
+  "heard": "C is for Cat.",
+  "wer": 0.0,
+  "sec": 1.51
+ },
+ "cat": {
+  "text": "Cat!",
+  "heard": "Cat!",
+  "wer": 0,
+  "sec": 0.68
+ },
+ "ice cream": {
+  "text": "Ice cream!",
+  "heard": "ice  cream!",
+  "wer": 0,
+  "sec": 0.96
+ },
+ "1": {
+  "text": "One!",
+  "heard": "one.",
+  "wer": 0,
+  "sec": 0.72
+ },
+ "7": {
+  "text": "Seven!",
+  "heard": "Seven!",
+  "wer": 0,
+  "sec": 1.06
+ },
+ "a cat says meow": {
+  "text": "A cat says meow.",
+  "heard": "A cat says meow, yow!",
+  "wer": 0.25,
+  "sec": 2.68
+ },
+ "green": {
+  "text": "Green!",
+  "heard": "Green!",
+  "wer": 0,
+  "sec": 0.77
+ },
+ "a is for apple": {
+  "text": "A is for apple.",
+  "heard": "A is for Apple!",
+  "wer": 0.0,
+  "sec": 1.43
+ },
+ "apple": {
+  "text": "Apple!",
+  "heard": "Apple",
+  "wer": 0,
+  "sec": 1.26
+ },
+ "b": {
+  "text": "B!",
+  "heard": "be",
+  "wer": 0,
+  "sec": 1.27
+ },
+ "b is for bear": {
+  "text": "B is for bear.",
+  "heard": "B is for bear.",
+  "wer": 0.0,
+  "sec": 1.25
+ },
+ "bear": {
+  "text": "Bear!",
+  "heard": "bear.",
+  "wer": 0,
+  "sec": 0.64
+ },
+ "d": {
+  "text": "D!",
+  "heard": "D!",
+  "wer": 0,
+  "sec": 0.67
+ },
+ "d is for dog": {
+  "text": "D is for dog.",
+  "heard": "D is for dog!",
+  "wer": 0.0,
+  "sec": 1.54
+ },
+ "dog": {
+  "text": "Dog!",
+  "heard": "Dog.",
+  "wer": 0,
+  "sec": 0.71
+ },
+ "e": {
+  "text": "E!",
+  "heard": "E!",
+  "wer": 0,
+  "sec": 0.51
+ },
+ "e is for egg": {
+  "text": "E is for egg.",
+  "heard": "E is for egg.",
+  "wer": 0.0,
+  "sec": 1.64
+ },
+ "egg": {
+  "text": "Egg!",
+  "heard": "egg.",
+  "wer": 0,
+  "sec": 0.52
+ },
+ "f": {
+  "text": "F!",
+  "heard": "F!",
+  "wer": 0,
+  "sec": 0.37
+ },
+ "f is for fish": {
+  "text": "F is for fish.",
+  "heard": "F is for fish.",
+  "wer": 0.0,
+  "sec": 1.51
+ },
+ "fish": {
+  "text": "Fish!",
+  "heard": "Fish!",
+  "wer": 0,
+  "sec": 0.52
+ },
+ "g": {
+  "text": "G!",
+  "heard": "G!",
+  "wer": 0,
+  "sec": 0.72
+ },
+ "g is for grapes": {
+  "text": "G is for grapes.",
+  "heard": "Chee is for grapes.",
+  "wer": 0.25,
+  "sec": 1.45
+ },
+ "grapes": {
+  "text": "Grapes!",
+  "heard": "Grapes.",
+  "wer": 0,
+  "sec": 0.72
+ },
+ "h": {
+  "text": "H!",
+  "heard": "H.",
+  "wer": 0,
+  "sec": 0.64
+ },
+ "h is for horse": {
+  "text": "H is for horse.",
+  "heard": "Hi, it's for horse!",
+  "wer": 0.5,
+  "sec": 1.55
+ },
+ "horse": {
+  "text": "Horse!",
+  "heard": "horse!",
+  "wer": 0,
+  "sec": 0.58
+ },
+ "i": {
+  "text": "I!",
+  "heard": "I",
+  "wer": 0,
+  "sec": 0.59
+ },
+ "i is for ice cream": {
+  "text": "I is for ice cream.",
+  "heard": "I is for ice cream.",
+  "wer": 0.0,
+  "sec": 1.84
+ },
+ "j": {
+  "text": "J!",
+  "heard": "Jay!",
+  "wer": 0,
+  "sec": 0.66
+ },
+ "j is for juice": {
+  "text": "J is for juice.",
+  "heard": "J is for juice.",
+  "wer": 0.0,
+  "sec": 1.44
+ },
+ "juice": {
+  "text": "Juice!",
+  "heard": "juice!",
+  "wer": 0,
+  "sec": 0.61
+ },
+ "k": {
+  "text": "K!",
+  "heard": "Okay.",
+  "wer": 0,
+  "sec": 0.66
+ },
+ "k is for kite": {
+  "text": "K is for kite.",
+  "heard": "I, is for kite!",
+  "wer": 0.25,
+  "sec": 2.55
+ },
+ "kite": {
+  "text": "Kite!",
+  "heard": "Kite!",
+  "wer": 0,
+  "sec": 0.5
+ },
+ "l": {
+  "text": "L!",
+  "heard": "L.",
+  "wer": 0,
+  "sec": 0.7
+ },
+ "l is for lion": {
+  "text": "L is for lion.",
+  "heard": "L is for lion.",
+  "wer": 0.0,
+  "sec": 1.52
+ },
+ "lion": {
+  "text": "Lion!",
+  "heard": "Lion!",
+  "wer": 0,
+  "sec": 0.84
+ },
+ "m": {
+  "text": "M!",
+  "heard": "M.",
+  "wer": 0,
+  "sec": 0.52
+ },
+ "m is for moon": {
+  "text": "M is for moon.",
+  "heard": "Lab is for moon.",
+  "wer": 0.25,
+  "sec": 2.09
+ },
+ "moon": {
+  "text": "Moon!",
+  "heard": "moon!",
+  "wer": 0,
+  "sec": 0.8
+ },
+ "n": {
+  "text": "N!",
+  "heard": "And.",
+  "wer": 0,
+  "sec": 0.94
+ },
+ "n is for nut": {
+  "text": "N is for nut.",
+  "heard": "N is for nut.",
+  "wer": 0.0,
+  "sec": 1.8
+ },
+ "nut": {
+  "text": "Nut!",
+  "heard": "nut!",
+  "wer": 0,
+  "sec": 0.66
+ },
+ "o": {
+  "text": "O!",
+  "heard": "Oh!",
+  "wer": 0,
+  "sec": 0.64
+ },
+ "o is for owl": {
+  "text": "O is for owl.",
+  "heard": "Oh, it's for Owl.",
+  "wer": 0.5,
+  "sec": 1.77
+ },
+ "owl": {
+  "text": "Owl!",
+  "heard": "Owl!",
+  "wer": 0,
+  "sec": 0.63
+ },
+ "p": {
+  "text": "P!",
+  "heard": "P!",
+  "wer": 0,
+  "sec": 0.52
+ },
+ "p is for pig": {
+  "text": "P is for pig.",
+  "heard": "P is for pig.",
+  "wer": 0.0,
+  "sec": 1.38
+ },
+ "pig": {
+  "text": "Pig!",
+  "heard": "pig!",
+  "wer": 0,
+  "sec": 0.56
+ },
+ "q": {
+  "text": "Q!",
+  "heard": "Cue!",
+  "wer": 0,
+  "sec": 0.56
+ },
+ "q is for queen": {
+  "text": "Q is for queen.",
+  "heard": "Q! It is for Queen!",
+  "wer": 0.25,
+  "sec": 2.78
+ },
+ "queen": {
+  "text": "Queen!",
+  "heard": "Queen!",
+  "wer": 0,
+  "sec": 0.66
+ },
+ "r": {
+  "text": "R!",
+  "heard": "R.",
+  "wer": 0,
+  "sec": 0.5
+ },
+ "r is for rainbow": {
+  "text": "R is for rainbow.",
+  "heard": "4 is for Rainbow!",
+  "wer": 0.25,
+  "sec": 1.73
+ },
+ "rainbow": {
+  "text": "Rainbow!",
+  "heard": "Rainbow!",
+  "wer": 0,
+  "sec": 0.9
+ },
+ "s": {
+  "text": "S!",
+  "heard": "S!",
+  "wer": 0,
+  "sec": 0.54
+ },
+ "s is for sun": {
+  "text": "S is for sun.",
+  "heard": "S is for Sun!",
+  "wer": 0.0,
+  "sec": 1.4
+ },
+ "sun": {
+  "text": "Sun!",
+  "heard": "Sun!",
+  "wer": 0,
+  "sec": 0.75
+ },
+ "t": {
+  "text": "T!",
+  "heard": "Tea!",
+  "wer": 0,
+  "sec": 0.56
+ },
+ "t is for tree": {
+  "text": "T is for tree.",
+  "heard": "T is for tree!",
+  "wer": 0.0,
+  "sec": 1.38
+ },
+ "tree": {
+  "text": "Tree!",
+  "heard": "Tree!",
+  "wer": 0,
+  "sec": 0.82
+ },
+ "u": {
+  "text": "U!",
+  "heard": "you!",
+  "wer": 0,
+  "sec": 0.7
+ },
+ "u is for umbrella": {
+  "text": "U is for umbrella.",
+  "heard": "Kai is for umbrella.",
+  "wer": 0.25,
+  "sec": 1.71
+ },
+ "umbrella": {
+  "text": "Umbrella!",
+  "heard": "Umbrella!",
+  "wer": 0,
+  "sec": 0.79
+ },
+ "v": {
+  "text": "V!",
+  "heard": "V.",
+  "wer": 0,
+  "sec": 0.74
+ },
+ "v is for van": {
+  "text": "V is for van.",
+  "heard": "V is for Van!",
+  "wer": 0.0,
+  "sec": 1.2
+ },
+ "van": {
+  "text": "Van!",
+  "heard": "Van!",
+  "wer": 0,
+  "sec": 0.74
+ },
+ "w": {
+  "text": "W!",
+  "heard": "W.",
+  "wer": 0,
+  "sec": 0.71
+ },
+ "w is for whale": {
+  "text": "W is for whale.",
+  "heard": "W is for well.",
+  "wer": 0.25,
+  "sec": 1.29
+ },
+ "whale": {
+  "text": "Whale!",
+  "heard": "Well...",
+  "wer": 1,
+  "sec": 0.88
+ },
+ "x": {
+  "text": "X!",
+  "heard": "X.",
+  "wer": 0,
+  "sec": 0.61
+ },
+ "x is for xylophone": {
+  "text": "X is for xylophone.",
+  "heard": "X is for Xylophone.",
+  "wer": 0.0,
+  "sec": 1.65
+ },
+ "xylophone": {
+  "text": "Xylophone!",
+  "heard": "xylophone!",
+  "wer": 0,
+  "sec": 1.17
+ },
+ "y": {
+  "text": "Y!",
+  "heard": "Why?",
+  "wer": 0,
+  "sec": 0.83
+ },
+ "y is for yo yo": {
+  "text": "Y is for yo-yo.",
+  "heard": "Ah, it's for yo-yo!",
+  "wer": 0.4,
+  "sec": 2.1
+ },
+ "yo yo": {
+  "text": "Yo-yo!",
+  "heard": "Yo -yo!",
+  "wer": 0,
+  "sec": 0.84
+ },
+ "z": {
+  "text": "Z!",
+  "heard": "Zee!",
+  "wer": 1,
+  "sec": 1.37
+ },
+ "z is for zebra": {
+  "text": "Z is for zebra.",
+  "heard": "Z is for Zebra.",
+  "wer": 0.0,
+  "sec": 1.26
+ },
+ "zebra": {
+  "text": "Zebra!",
+  "heard": "Zebra!",
+  "wer": 0,
+  "sec": 0.89
+ },
+ "one": {
+  "text": "One!",
+  "heard": "one.",
+  "wer": 0,
+  "sec": 0.72
+ },
+ "let's count the circles": {
+  "text": "Let's count the circles.",
+  "heard": "Let's count the circles.",
+  "wer": 0.0,
+  "sec": 1.77
+ },
+ "two": {
+  "text": "Two!",
+  "heard": "two!",
+  "wer": 0,
+  "sec": 0.75
+ },
+ "let's count the stars": {
+  "text": "Let's count the stars.",
+  "heard": "Let's count the stars!",
+  "wer": 0.0,
+  "sec": 1.58
+ },
+ "three": {
+  "text": "Three!",
+  "heard": "Three.",
+  "wer": 0,
+  "sec": 0.65
+ },
+ "let's count the hearts": {
+  "text": "Let's count the hearts.",
+  "heard": "Let's count the hearts!",
+  "wer": 0.0,
+  "sec": 1.53
+ },
+ "four": {
+  "text": "Four!",
+  "heard": "four!",
+  "wer": 0,
+  "sec": 0.76
+ },
+ "let's count the squares": {
+  "text": "Let's count the squares.",
+  "heard": "Let's count the squares!",
+  "wer": 0.0,
+  "sec": 2.74
+ },
+ "five": {
+  "text": "Five!",
+  "heard": "Five.",
+  "wer": 0,
+  "sec": 0.64
+ },
+ "six": {
+  "text": "Six!",
+  "heard": "Six!",
+  "wer": 0,
+  "sec": 0.64
+ },
+ "seven": {
+  "text": "Seven!",
+  "heard": "Seven!",
+  "wer": 0,
+  "sec": 1.06
+ },
+ "eight": {
+  "text": "Eight!",
+  "heard": "Eight.",
+  "wer": 0,
+  "sec": 0.51
+ },
+ "nine": {
+  "text": "Nine!",
+  "heard": "9.",
+  "wer": 0,
+  "sec": 0.75
+ },
+ "ten": {
+  "text": "Ten!",
+  "heard": "Ten!",
+  "wer": 0,
+  "sec": 0.66
+ },
+ "2": {
+  "text": "Two!",
+  "heard": "two!",
+  "wer": 0,
+  "sec": 0.75
+ },
+ "3": {
+  "text": "Three!",
+  "heard": "Three.",
+  "wer": 0,
+  "sec": 0.65
+ },
+ "4": {
+  "text": "Four!",
+  "heard": "four!",
+  "wer": 0,
+  "sec": 0.76
+ },
+ "5": {
+  "text": "Five!",
+  "heard": "Five.",
+  "wer": 0,
+  "sec": 0.64
+ },
+ "6": {
+  "text": "Six!",
+  "heard": "Six!",
+  "wer": 0,
+  "sec": 0.64
+ },
+ "8": {
+  "text": "Eight!",
+  "heard": "Eight.",
+  "wer": 0,
+  "sec": 0.51
+ },
+ "9": {
+  "text": "Nine!",
+  "heard": "9.",
+  "wer": 0,
+  "sec": 0.75
+ },
+ "10": {
+  "text": "Ten!",
+  "heard": "Ten!",
+  "wer": 0,
+  "sec": 0.66
+ },
+ "cats love to nap they sleep for much of the day": {
+  "text": "Cats love to nap. They sleep for much of the day.",
+  "heard": "Cats love to nap. They sleep for much of the day.",
+  "wer": 0.0,
+  "sec": 3.89
+ },
+ "a dog says woof": {
+  "text": "A dog says woof.",
+  "heard": "A dog says, woof!",
+  "wer": 0.0,
+  "sec": 1.69
+ },
+ "dogs can smell much better than people can": {
+  "text": "Dogs can smell much better than people can.",
+  "heard": "Dogs can smell much better than people can.",
+  "wer": 0.0,
+  "sec": 2.37
+ },
+ "cow": {
+  "text": "Cow!",
+  "heard": "Cow!",
+  "wer": 0,
+  "sec": 0.79
+ },
+ "a cow says moo": {
+  "text": "A cow says moo.",
+  "heard": "A cow says moo!",
+  "wer": 0.0,
+  "sec": 1.75
+ },
+ "cows give us milk": {
+  "text": "Cows give us milk.",
+  "heard": "Cows! Give us milk!",
+  "wer": 0.0,
+  "sec": 1.47
+ },
+ "a pig says oink": {
+  "text": "A pig says oink.",
+  "heard": "A pig says, Oink!",
+  "wer": 0.0,
+  "sec": 1.35
+ },
+ "pigs roll in mud to stay cool": {
+  "text": "Pigs roll in mud to stay cool.",
+  "heard": "Pigs roll in mud to stay cool.",
+  "wer": 0.0,
+  "sec": 2.22
+ },
+ "sheep": {
+  "text": "Sheep!",
+  "heard": "sheep!",
+  "wer": 0,
+  "sec": 0.46
+ },
+ "a sheep says baa": {
+  "text": "A sheep says baa.",
+  "heard": "A sheep says,  baaah!",
+  "wer": 0.25,
+  "sec": 2.37
+ },
+ "sheep grow wool and we make warm sweaters from it": {
+  "text": "Sheep grow wool, and we make warm sweaters from it.",
+  "heard": "Sheep grow wool, and we make warm sweaters from it.",
+  "wer": 0.0,
+  "sec": 2.98
+ },
+ "a horse says neigh": {
+  "text": "A horse says neigh.",
+  "heard": "A horse, says Nae.",
+  "wer": 0.25,
+  "sec": 1.67
+ },
+ "horses can sleep standing up": {
+  "text": "Horses can sleep standing up.",
+  "heard": "Horses can sleep standing up!",
+  "wer": 0.0,
+  "sec": 1.54
+ },
+ "duck": {
+  "text": "Duck!",
+  "heard": "Duck!",
+  "wer": 0,
+  "sec": 0.69
+ },
+ "a duck says quack": {
+  "text": "A duck says quack.",
+  "heard": "A duck says quack.",
+  "wer": 0.0,
+  "sec": 1.44
+ },
+ "ducks have feathers that keep them dry in the water": {
+  "text": "Ducks have feathers that keep them dry in the water.",
+  "heard": "Ducks have feathers that keep them dry in the water.",
+  "wer": 0.0,
+  "sec": 2.34
+ },
+ "chicken": {
+  "text": "Chicken!",
+  "heard": "Chicken!",
+  "wer": 0,
+  "sec": 0.62
+ },
+ "a chicken says cluck cluck": {
+  "text": "A chicken says cluck cluck.",
+  "heard": "A chicken says cluck, cluck!",
+  "wer": 0.0,
+  "sec": 1.71
+ },
+ "hens lay eggs": {
+  "text": "Hens lay eggs.",
+  "heard": "Handsly eggs!",
+  "wer": 0.67,
+  "sec": 1.03
+ },
+ "rooster": {
+  "text": "Rooster!",
+  "heard": "Rooster!",
+  "wer": 0,
+  "sec": 0.89
+ },
+ "a rooster says cock a doodle doo": {
+  "text": "A rooster says cock-a-doodle-doo.",
+  "heard": "A rooster says cock, a doodle, doo!",
+  "wer": 0.0,
+  "sec": 3.48
+ },
+ "roosters crow early in the morning": {
+  "text": "Roosters crow early in the morning.",
+  "heard": "Rooster's crow early in the morning.",
+  "wer": 0.17,
+  "sec": 1.58
+ },
+ "chick": {
+  "text": "Chick!",
+  "heard": "Chick.",
+  "wer": 0,
+  "sec": 0.39
+ },
+ "a chick says cheep cheep": {
+  "text": "A chick says cheep cheep.",
+  "heard": "A chick says cheap cheap!",
+  "wer": 0.4,
+  "sec": 1.28
+ },
+ "chicks hatch out of eggs": {
+  "text": "Chicks hatch out of eggs.",
+  "heard": "Chicks hatch out of eggs.",
+  "wer": 0.0,
+  "sec": 1.33
+ },
+ "a owl says hoo hoo": {
+  "text": "A owl says hoo hoo.",
+  "heard": "Oh, it says, hoo hoo!",
+  "wer": 0.4,
+  "sec": 2.67
+ },
+ "owls can turn their heads very far around": {
+  "text": "Owls can turn their heads very far around.",
+  "heard": "Owls can turn their heads very far around.",
+  "wer": 0.0,
+  "sec": 2.96
+ },
+ "a lion says roar": {
+  "text": "A lion says roar.",
+  "heard": "Go, a lion says roar.",
+  "wer": 0.25,
+  "sec": 2.05
+ },
+ "lions live together in family groups called prides": {
+  "text": "Lions live together in family groups called prides.",
+  "heard": "Lions live together in family groups called prides, prides.",
+  "wer": 0.12,
+  "sec": 3.53
+ },
+ "tiger": {
+  "text": "Tiger!",
+  "heard": "Tiger!",
+  "wer": 0,
+  "sec": 0.59
+ },
+ "a tiger says roar": {
+  "text": "A tiger says roar.",
+  "heard": "A tiger says roar.",
+  "wer": 0.0,
+  "sec": 1.49
+ },
+ "every tiger has its own stripe pattern": {
+  "text": "Every tiger has its own stripe pattern.",
+  "heard": "Every tiger has its own stripe pattern.",
+  "wer": 0.0,
+  "sec": 2.19
+ },
+ "elephant": {
+  "text": "Elephant!",
+  "heard": "elephant.",
+  "wer": 0,
+  "sec": 0.66
+ },
+ "a elephant says toot": {
+  "text": "A elephant says toot.",
+  "heard": "A elephant says toot!",
+  "wer": 0.0,
+  "sec": 2.1
+ },
+ "elephants use their long trunks to smell drink and pick things up": {
+  "text": "Elephants use their long trunks to smell, drink and pick things up.",
+  "heard": "Elephants use their long trunks to smell, drink, and pick things up!",
+  "wer": 0.0,
+  "sec": 3.98
+ },
+ "monkey": {
+  "text": "Monkey!",
+  "heard": "Monkey!",
+  "wer": 0,
+  "sec": 0.82
+ },
+ "a monkey says ooh ooh ah ah": {
+  "text": "A monkey says ooh ooh ah ah.",
+  "heard": "A monkey says, whoo, whoo, ah, ah.",
+  "wer": 0.29,
+  "sec": 4.06
+ },
+ "monkeys love to climb trees": {
+  "text": "Monkeys love to climb trees.",
+  "heard": "Monkeys love to climb trees.",
+  "wer": 0.0,
+  "sec": 2.0
+ },
+ "a bear says grr": {
+  "text": "A bear says grr.",
+  "heard": "A bear says, gurh!",
+  "wer": 0.25,
+  "sec": 1.47
+ },
+ "some bears sleep through the whole winter": {
+  "text": "Some bears sleep through the whole winter.",
+  "heard": "Some bears sleep through the whole winter.",
+  "wer": 0.0,
+  "sec": 2.19
+ },
+ "frog": {
+  "text": "Frog!",
+  "heard": "Frog!",
+  "wer": 0,
+  "sec": 0.6
+ },
+ "a frog says ribbit": {
+  "text": "A frog says ribbit.",
+  "heard": "A frog says rivet?",
+  "wer": 0.25,
+  "sec": 1.76
+ },
+ "frogs start life as tadpoles in the water": {
+  "text": "Frogs start life as tadpoles in the water.",
+  "heard": "Frogs start life as tadpoles in the water.",
+  "wer": 0.0,
+  "sec": 3.97
+ },
+ "bee": {
+  "text": "Bee!",
+  "heard": "Bee!",
+  "wer": 0,
+  "sec": 0.58
+ },
+ "a bee says buzz": {
+  "text": "A bee says buzz.",
+  "heard": "A bee says buzz.",
+  "wer": 0.0,
+  "sec": 1.73
+ },
+ "bees make honey": {
+  "text": "Bees make honey.",
+  "heard": "Bees make honey!",
+  "wer": 0.0,
+  "sec": 1.23
+ },
+ "bird": {
+  "text": "Bird!",
+  "heard": "bird!",
+  "wer": 0,
+  "sec": 0.79
+ },
+ "a bird says tweet tweet": {
+  "text": "A bird says tweet tweet.",
+  "heard": "A bird says tweet, tweet.",
+  "wer": 0.0,
+  "sec": 1.39
+ },
+ "birds are the only animals with feathers": {
+  "text": "Birds are the only animals with feathers.",
+  "heard": "Birds are the only animals with feathers.",
+  "wer": 0.0,
+  "sec": 2.37
+ },
+ "a fish says blub blub": {
+  "text": "A fish says blub blub.",
+  "heard": "A fish says blub blub!",
+  "wer": 0.0,
+  "sec": 1.6
+ },
+ "fish breathe underwater with gills": {
+  "text": "Fish breathe underwater with gills.",
+  "heard": "Fish.  Breathe underwater with gills.",
+  "wer": 0.0,
+  "sec": 2.84
+ },
+ "a whale says whoosh": {
+  "text": "A whale says whoosh.",
+  "heard": "A whale says, whoosh!",
+  "wer": 0.0,
+  "sec": 2.04
+ },
+ "the blue whale is the biggest animal that ever lived": {
+  "text": "The blue whale is the biggest animal that ever lived.",
+  "heard": "The blue whale is the biggest animal that ever lived.",
+  "wer": 0.0,
+  "sec": 3.19
+ },
+ "dolphin": {
+  "text": "Dolphin!",
+  "heard": "Dolphin!",
+  "wer": 0,
+  "sec": 0.67
+ },
+ "a dolphin says click click": {
+  "text": "A dolphin says click click.",
+  "heard": "A dolphin says, click click.",
+  "wer": 0.0,
+  "sec": 1.61
+ },
+ "dolphins breathe air so they swim up to the top to breathe": {
+  "text": "Dolphins breathe air, so they swim up to the top to breathe.",
+  "heard": "Dolphins breathe air, so they swim up to the top to breathe.",
+  "wer": 0.0,
+  "sec": 3.32
+ },
+ "shark": {
+  "text": "Shark!",
+  "heard": "shark!",
+  "wer": 0,
+  "sec": 0.68
+ },
+ "a shark says chomp": {
+  "text": "A shark says chomp.",
+  "heard": "A shark says chump!",
+  "wer": 0.25,
+  "sec": 1.46
+ },
+ "sharks grow new teeth all their lives": {
+  "text": "Sharks grow new teeth all their lives.",
+  "heard": "Sharks grow new teeth all their lives.  What?",
+  "wer": 0.14,
+  "sec": 3.35
+ },
+ "turtle": {
+  "text": "Turtle!",
+  "heard": "turtle!",
+  "wer": 0,
+  "sec": 0.59
+ },
+ "a turtle says snap": {
+  "text": "A turtle says snap.",
+  "heard": "A turtle, says snap.",
+  "wer": 0.0,
+  "sec": 1.84
+ },
+ "turtles carry their home a hard shell on their back": {
+  "text": "Turtles carry their home, a hard shell, on their back.",
+  "heard": "Turtles carry their home, a hard shell on their back!",
+  "wer": 0.0,
+  "sec": 3.97
+ },
+ "snake": {
+  "text": "Snake!",
+  "heard": "Snake!",
+  "wer": 0,
+  "sec": 0.58
+ },
+ "a snake says hiss": {
+  "text": "A snake says hiss.",
+  "heard": "A sneak says hiss.",
+  "wer": 0.25,
+  "sec": 1.3
+ },
+ "snakes have no legs": {
+  "text": "Snakes have no legs.",
+  "heard": "Next, have no legs.",
+  "wer": 0.25,
+  "sec": 1.52
+ },
+ "rabbit": {
+  "text": "Rabbit!",
+  "heard": "Rabbit!",
+  "wer": 0,
+  "sec": 0.71
+ },
+ "a rabbit says sniff sniff": {
+  "text": "A rabbit says sniff sniff.",
+  "heard": "A rabbit says, sniff, sniff, sniff!",
+  "wer": 0.2,
+  "sec": 2.5
+ },
+ "rabbits have long ears to hear very well": {
+  "text": "Rabbits have long ears to hear very well.",
+  "heard": "Rabbits have long ears to hear very well.",
+  "wer": 0.0,
+  "sec": 2.59
+ },
+ "mouse": {
+  "text": "Mouse!",
+  "heard": "mouse!",
+  "wer": 0,
+  "sec": 0.83
+ },
+ "a mouse says squeak": {
+  "text": "A mouse says squeak.",
+  "heard": "And Mal says, Squeak!",
+  "wer": 0.5,
+  "sec": 2.27
+ },
+ "mice have long tails": {
+  "text": "Mice have long tails.",
+  "heard": "Mice have long tails!",
+  "wer": 0.0,
+  "sec": 1.62
+ },
+ "butterfly": {
+  "text": "Butterfly!",
+  "heard": "butterfly.",
+  "wer": 0,
+  "sec": 0.86
+ },
+ "a butterfly says flutter": {
+  "text": "A butterfly says flutter.",
+  "heard": "A butterfly says flutter.",
+  "wer": 0.0,
+  "sec": 1.93
+ },
+ "butterflies start life as caterpillars": {
+  "text": "Butterflies start life as caterpillars.",
+  "heard": "Butterflies start life as caterpillars. And, you.",
+  "wer": 0.4,
+  "sec": 3.79
+ },
+ "giraffe": {
+  "text": "Giraffe!",
+  "heard": "giraffe!",
+  "wer": 0,
+  "sec": 0.65
+ },
+ "a giraffe says hum": {
+  "text": "A giraffe says hum.",
+  "heard": "A giraffe says hum.",
+  "wer": 0.0,
+  "sec": 2.32
+ },
+ "giraffes are the tallest animals": {
+  "text": "Giraffes are the tallest animals.",
+  "heard": "Giraffes are the tallest animals.",
+  "wer": 0.0,
+  "sec": 2.16
+ },
+ "a zebra says neigh": {
+  "text": "A zebra says neigh.",
+  "heard": "A zebra says nay.",
+  "wer": 0.25,
+  "sec": 1.5
+ },
+ "every zebra has its own stripes": {
+  "text": "Every zebra has its own stripes.",
+  "heard": "Every zebra has its own stripes.",
+  "wer": 0.0,
+  "sec": 2.01
+ },
+ "penguin": {
+  "text": "Penguin!",
+  "heard": "Penguin!",
+  "wer": 0,
+  "sec": 0.9
+ },
+ "a penguin says squawk": {
+  "text": "A penguin says squawk.",
+  "heard": "Ka, a penguin says squawk.",
+  "wer": 0.25,
+  "sec": 2.36
+ },
+ "penguins cannot fly but they swim very fast": {
+  "text": "Penguins cannot fly, but they swim very fast.",
+  "heard": "Penguins cannot fly, but they swim very fast.",
+  "wer": 0.0,
+  "sec": 3.02
+ },
+ "goat": {
+  "text": "Goat!",
+  "heard": "goat",
+  "wer": 0,
+  "sec": 1.26
+ },
+ "a goat says maa": {
+  "text": "A goat says maa.",
+  "heard": "A goat says ma.",
+  "wer": 0.25,
+  "sec": 2.09
+ },
+ "goats love to climb": {
+  "text": "Goats love to climb.",
+  "heard": "Goats love to climb!",
+  "wer": 0.0,
+  "sec": 1.78
+ },
+ "donkey": {
+  "text": "Donkey!",
+  "heard": "Donkey!",
+  "wer": 0,
+  "sec": 0.6
+ },
+ "a donkey says hee haw": {
+  "text": "A donkey says hee-haw.",
+  "heard": "A donkey says, hee-haw!",
+  "wer": 0.0,
+  "sec": 2.68
+ },
+ "donkeys have very big ears": {
+  "text": "Donkeys have very big ears.",
+  "heard": "Donkeys have very big ears!",
+  "wer": 0.0,
+  "sec": 2.43
+ },
+ "goose": {
+  "text": "Goose!",
+  "heard": "Goose!",
+  "wer": 0,
+  "sec": 0.69
+ },
+ "a goose says honk": {
+  "text": "A goose says honk.",
+  "heard": "A goose says hunk.",
+  "wer": 0.25,
+  "sec": 1.64
+ },
+ "geese fly together in a v shape": {
+  "text": "Geese fly together in a V shape.",
+  "heard": "Geese, fly together in a V-shape.",
+  "wer": 0.0,
+  "sec": 2.0
+ },
+ "crab": {
+  "text": "Crab!",
+  "heard": "crab!",
+  "wer": 0,
+  "sec": 0.67
+ },
+ "a crab says click click": {
+  "text": "A crab says click click.",
+  "heard": "A crab says click click.",
+  "wer": 0.0,
+  "sec": 2.35
+ },
+ "crabs walk sideways": {
+  "text": "Crabs walk sideways.",
+  "heard": "Crabs walk sideways.",
+  "wer": 0.0,
+  "sec": 1.43
+ },
+ "octopus": {
+  "text": "Octopus!",
+  "heard": "Octopus.",
+  "wer": 0,
+  "sec": 0.65
+ },
+ "a octopus says blub": {
+  "text": "A octopus says blub.",
+  "heard": "Oh! Octopus says, Blub!",
+  "wer": 0.25,
+  "sec": 2.56
+ },
+ "an octopus has eight arms": {
+  "text": "An octopus has eight arms.",
+  "heard": "An octopus has eight arms.",
+  "wer": 0.0,
+  "sec": 2.98
+ },
+ "snail": {
+  "text": "Snail!",
+  "heard": "Snail!",
+  "wer": 0,
+  "sec": 0.62
+ },
+ "a snail says slurp": {
+  "text": "A snail says slurp.",
+  "heard": "A snail says, Slurp!",
+  "wer": 0.0,
+  "sec": 1.55
+ },
+ "snails carry their shell on their back": {
+  "text": "Snails carry their shell on their back.",
+  "heard": "Snails carry their shell on their back.",
+  "wer": 0.0,
+  "sec": 2.06
+ },
+ "ant": {
+  "text": "Ant!",
+  "heard": "Ant.",
+  "wer": 0,
+  "sec": 0.52
+ },
+ "a ant says tap tap": {
+  "text": "A ant says tap tap.",
+  "heard": "A. An. Says. Tap Tap!",
+  "wer": 0.2,
+  "sec": 1.93
+ },
+ "ants work together as a team": {
+  "text": "Ants work together as a team.",
+  "heard": "Ants work together as a team.",
+  "wer": 0.0,
+  "sec": 1.92
+ },
+ "dinosaur": {
+  "text": "Dinosaur!",
+  "heard": "dinosaur!",
+  "wer": 0,
+  "sec": 1.11
+ },
+ "a dinosaur says roar": {
+  "text": "A dinosaur says roar.",
+  "heard": "A dinosaur, says Roar.",
+  "wer": 0.0,
+  "sec": 2.12
+ },
+ "dinosaurs lived a very very long time ago": {
+  "text": "Dinosaurs lived a very, very long time ago.",
+  "heard": "Dinosaurs lived a very, very long time ago.",
+  "wer": 0.0,
+  "sec": 3.5
+ },
+ "fox": {
+  "text": "Fox!",
+  "heard": "Fox.",
+  "wer": 0,
+  "sec": 0.48
+ },
+ "a fox says yip": {
+  "text": "A fox says yip.",
+  "heard": "A fox says, yip.",
+  "wer": 0.0,
+  "sec": 1.59
+ },
+ "foxes have big bushy tails": {
+  "text": "Foxes have big bushy tails.",
+  "heard": "Foxes have big, bushy tails!",
+  "wer": 0.0,
+  "sec": 1.85
+ },
+ "deer": {
+  "text": "Deer!",
+  "heard": "deer!",
+  "wer": 0,
+  "sec": 0.73
+ },
+ "a deer says bleat": {
+  "text": "A deer says bleat.",
+  "heard": "A deer says, BLEAT!",
+  "wer": 0.0,
+  "sec": 1.94
+ },
+ "deer can run fast and jump high": {
+  "text": "Deer can run fast and jump high.",
+  "heard": "Deer can run fast and jump high.",
+  "wer": 0.0,
+  "sec": 1.81
+ },
+ "camel": {
+  "text": "Camel!",
+  "heard": "camel",
+  "wer": 0,
+  "sec": 1.24
+ },
+ "a camel says grunt": {
+  "text": "A camel says grunt.",
+  "heard": "A camel says grunt.",
+  "wer": 0.0,
+  "sec": 1.81
+ },
+ "camels can go a long time without drinking water": {
+  "text": "Camels can go a long time without drinking water.",
+  "heard": "Camels can go a long time without drinking water.",
+  "wer": 0.0,
+  "sec": 2.48
+ },
+ "kangaroo": {
+  "text": "Kangaroo!",
+  "heard": "kangaroo!",
+  "wer": 0,
+  "sec": 0.98
+ },
+ "a kangaroo says boing": {
+  "text": "A kangaroo says boing.",
+  "heard": "A kangaroo says, WAAAH!",
+  "wer": 0.25,
+  "sec": 1.91
+ },
+ "kangaroos carry their babies in a pouch": {
+  "text": "Kangaroos carry their babies in a pouch.",
+  "heard": "Kangaroos carry their babies in a pouch.",
+  "wer": 0.0,
+  "sec": 2.08
+ },
+ "squirrel": {
+  "text": "Squirrel!",
+  "heard": "Squirrel!",
+  "wer": 0,
+  "sec": 0.83
+ },
+ "a squirrel says chitter": {
+  "text": "A squirrel says chitter.",
+  "heard": "A squirrel says chitter.",
+  "wer": 0.0,
+  "sec": 1.89
+ },
+ "squirrels hide nuts to eat later": {
+  "text": "Squirrels hide nuts to eat later.",
+  "heard": "Squirrels hide nuts to eat later.",
+  "wer": 0.0,
+  "sec": 1.81
+ },
+ "hedgehog": {
+  "text": "Hedgehog!",
+  "heard": "hedgehog",
+  "wer": 0,
+  "sec": 1.29
+ },
+ "a hedgehog says sniff": {
+  "text": "A hedgehog says sniff.",
+  "heard": "A hedgehog says sniff.",
+  "wer": 0.0,
+  "sec": 1.78
+ },
+ "hedgehogs are covered in prickly spines": {
+  "text": "Hedgehogs are covered in prickly spines.",
+  "heard": "Hedgehogs are covered in prickly spines.",
+  "wer": 0.0,
+  "sec": 2.33
+ },
+ "parrot": {
+  "text": "Parrot!",
+  "heard": "parrot!",
+  "wer": 0,
+  "sec": 0.61
+ },
+ "a parrot says squawk": {
+  "text": "A parrot says squawk.",
+  "heard": "A parrot, sisquak.",
+  "wer": 0.5,
+  "sec": 1.65
+ },
+ "some parrots can copy words": {
+  "text": "Some parrots can copy words.",
+  "heard": "Some parrots can copy words.",
+  "wer": 0.0,
+  "sec": 2.15
+ },
+ "eagle": {
+  "text": "Eagle!",
+  "heard": "Eagle!",
+  "wer": 0,
+  "sec": 0.76
+ },
+ "a eagle says screech": {
+  "text": "A eagle says screech.",
+  "heard": "Hey, Eagle says screech.",
+  "wer": 0.25,
+  "sec": 2.03
+ },
+ "eagles can see very far away": {
+  "text": "Eagles can see very far away.",
+  "heard": "Eagles can see very far away.",
+  "wer": 0.0,
+  "sec": 2.01
+ },
+ "crocodile": {
+  "text": "Crocodile!",
+  "heard": "Crocodile!",
+  "wer": 0,
+  "sec": 0.78
+ },
+ "a crocodile says snap": {
+  "text": "A crocodile says snap.",
+  "heard": "Ah! Crocodile says snap.",
+  "wer": 0.25,
+  "sec": 2.28
+ },
+ "crocodiles have very strong jaws": {
+  "text": "Crocodiles have very strong jaws.",
+  "heard": "Crocodiles have very strong jaws.",
+  "wer": 0.0,
+  "sec": 2.63
+ },
+ "seal": {
+  "text": "Seal!",
+  "heard": "Seal.",
+  "wer": 0,
+  "sec": 0.58
+ },
+ "a seal says arf arf": {
+  "text": "A seal says arf arf.",
+  "heard": "A seal, says Arf Arf.",
+  "wer": 0.0,
+  "sec": 1.77
+ },
+ "seals swim in cold oceans": {
+  "text": "Seals swim in cold oceans.",
+  "heard": "Seals winning cold oceans!",
+  "wer": 0.4,
+  "sec": 1.76
+ },
+ "swan": {
+  "text": "Swan!",
+  "heard": "Swan!",
+  "wer": 0,
+  "sec": 0.8
+ },
+ "a swan says honk": {
+  "text": "A swan says honk.",
+  "heard": "A swan says honk.",
+  "wer": 0.0,
+  "sec": 1.85
+ },
+ "swans have long necks": {
+  "text": "Swans have long necks.",
+  "heard": "Swans have long necks!",
+  "wer": 0.0,
+  "sec": 1.65
+ },
+ "ladybug": {
+  "text": "Ladybug!",
+  "heard": "Ladybug!",
+  "wer": 0,
+  "sec": 0.98
+ },
+ "a ladybug says tap tap": {
+  "text": "A ladybug says tap tap.",
+  "heard": "A ladybug says, tap tap!",
+  "wer": 0.0,
+  "sec": 1.89
+ },
+ "ladybugs are a kind of beetle": {
+  "text": "Ladybugs are a kind of beetle.",
+  "heard": "Ladyboves are a kind of beetle.",
+  "wer": 0.17,
+  "sec": 3.49
+ },
+ "panda": {
+  "text": "Panda!",
+  "heard": "tender!",
+  "wer": 1,
+  "sec": 0.52
+ },
+ "a panda says munch": {
+  "text": "A panda says munch.",
+  "heard": "car, a panda says MUNCH!",
+  "wer": 0.25,
+  "sec": 2.73
+ },
+ "pandas eat bamboo almost all day": {
+  "text": "Pandas eat bamboo almost all day.",
+  "heard": "Pen is eat bamboo almost all day.",
+  "wer": 0.33,
+  "sec": 1.98
+ },
+ "koala": {
+  "text": "Koala!",
+  "heard": "koala!",
+  "wer": 0,
+  "sec": 0.85
+ },
+ "a koala says munch": {
+  "text": "A koala says munch.",
+  "heard": "A koala says Munch.",
+  "wer": 0.0,
+  "sec": 2.35
+ },
+ "koalas sleep most of the day in trees": {
+  "text": "Koalas sleep most of the day in trees.",
+  "heard": "Koalas sleep most of the day in trees.",
+  "wer": 0.0,
+  "sec": 3.19
+ },
+ "wolf": {
+  "text": "Wolf!",
+  "heard": "Wolf.",
+  "wer": 0,
+  "sec": 0.5
+ },
+ "a wolf says awoo": {
+  "text": "A wolf says awoo.",
+  "heard": "A wolf says, oh!",
+  "wer": 0.25,
+  "sec": 2.41
+ },
+ "wolves live in groups called packs": {
+  "text": "Wolves live in groups called packs.",
+  "heard": "Wolves live in groups called packs. Wolves. Living.",
+  "wer": 0.33,
+  "sec": 4.31
+ },
+ "llama": {
+  "text": "Llama!",
+  "heard": "llama!",
+  "wer": 0,
+  "sec": 0.57
+ },
+ "a llama says hum": {
+  "text": "A llama says hum.",
+  "heard": "Alama says home.",
+  "wer": 0.75,
+  "sec": 1.72
+ },
+ "llamas hum to talk to each other": {
+  "text": "Llamas hum to talk to each other.",
+  "heard": "Llamas ham to talk to each other.  Heeee!",
+  "wer": 0.29,
+  "sec": 2.8
+ },
+ "flamingo": {
+  "text": "Flamingo!",
+  "heard": "Flamingo!",
+  "wer": 0,
+  "sec": 1.07
+ },
+ "a flamingo says honk": {
+  "text": "A flamingo says honk.",
+  "heard": "A flamingo says honk.",
+  "wer": 0.0,
+  "sec": 1.78
+ },
+ "flamingos are pink because of the food they eat": {
+  "text": "Flamingos are pink because of the food they eat.",
+  "heard": "Flamingos are pink because of the food they eat.",
+  "wer": 0.0,
+  "sec": 2.29
+ },
+ "hippo": {
+  "text": "Hippo!",
+  "heard": "Hippo!",
+  "wer": 0,
+  "sec": 0.78
+ },
+ "a hippo says grunt": {
+  "text": "A hippo says grunt.",
+  "heard": "A hippo, says Grant.",
+  "wer": 0.25,
+  "sec": 1.93
+ },
+ "hippos spend most of the day in water": {
+  "text": "Hippos spend most of the day in water.",
+  "heard": "Hippos spend most of the day in water.",
+  "wer": 0.0,
+  "sec": 1.9
+ },
+ "unicorn": {
+  "text": "Unicorn!",
+  "heard": "unicorn!",
+  "wer": 0,
+  "sec": 0.94
+ },
+ "a unicorn says neigh": {
+  "text": "A unicorn says neigh.",
+  "heard": "A unicorn says nay!",
+  "wer": 0.25,
+  "sec": 3.0
+ },
+ "unicorns are make believe let's imagine one": {
+  "text": "Unicorns are make-believe. Let\u2019s imagine one!",
+  "heard": "Unicorns are make-believe. Let's imagine one!",
+  "wer": 0.25,
+  "sec": 3.06
+ },
+ "strawberry": {
+  "text": "Strawberry!",
+  "heard": "Strawberry!",
+  "wer": 0,
+  "sec": 1.1
+ },
+ "cherry": {
+  "text": "Cherry!",
+  "heard": "Jerry!",
+  "wer": 1,
+  "sec": 0.64
+ },
+ "banana": {
+  "text": "Banana!",
+  "heard": "Banana!",
+  "wer": 0,
+  "sec": 0.89
+ },
+ "watermelon": {
+  "text": "Watermelon!",
+  "heard": "Watermelon.",
+  "wer": 0,
+  "sec": 0.9
+ },
+ "peach": {
+  "text": "Peach!",
+  "heard": "Peach!",
+  "wer": 0,
+  "sec": 0.69
+ },
+ "pineapple": {
+  "text": "Pineapple!",
+  "heard": "Pineapple.",
+  "wer": 0,
+  "sec": 0.76
+ },
+ "carrot": {
+  "text": "Carrot!",
+  "heard": "carrot!",
+  "wer": 0,
+  "sec": 0.59
+ },
+ "corn": {
+  "text": "Corn!",
+  "heard": "corn!",
+  "wer": 0,
+  "sec": 0.7
+ },
+ "donut": {
+  "text": "Donut!",
+  "heard": "Donut!",
+  "wer": 0,
+  "sec": 0.82
+ },
+ "cookie": {
+  "text": "Cookie!",
+  "heard": "Cookie!",
+  "wer": 0,
+  "sec": 0.62
+ },
+ "cupcake": {
+  "text": "Cupcake!",
+  "heard": "Cupcake!",
+  "wer": 0,
+  "sec": 0.71
+ },
+ "cake": {
+  "text": "Cake!",
+  "heard": "Cake!",
+  "wer": 0,
+  "sec": 0.58
+ },
+ "pizza": {
+  "text": "Pizza!",
+  "heard": "Pizza!",
+  "wer": 0,
+  "sec": 0.94
+ },
+ "flower": {
+  "text": "Flower!",
+  "heard": "Flour!",
+  "wer": 1,
+  "sec": 0.82
+ },
+ "sunflower": {
+  "text": "Sunflower!",
+  "heard": "sunflower!",
+  "wer": 0,
+  "sec": 1.04
+ },
+ "tulip": {
+  "text": "Tulip!",
+  "heard": "tulip!",
+  "wer": 0,
+  "sec": 0.5
+ },
+ "rose": {
+  "text": "Rose!",
+  "heard": "Rose!",
+  "wer": 0,
+  "sec": 0.94
+ },
+ "mushroom": {
+  "text": "Mushroom!",
+  "heard": "mushroom!",
+  "wer": 0,
+  "sec": 1.13
+ },
+ "star": {
+  "text": "Star!",
+  "heard": "star!",
+  "wer": 0,
+  "sec": 0.64
+ },
+ "snowflake": {
+  "text": "Snowflake!",
+  "heard": "snowflake",
+  "wer": 0,
+  "sec": 1.33
+ },
+ "snowman": {
+  "text": "Snowman!",
+  "heard": "Snowman!",
+  "wer": 0,
+  "sec": 0.93
+ },
+ "cloud": {
+  "text": "Cloud!",
+  "heard": "Cloud!",
+  "wer": 0,
+  "sec": 0.87
+ },
+ "rocket": {
+  "text": "Rocket!",
+  "heard": "Rocket!",
+  "wer": 0,
+  "sec": 0.74
+ },
+ "car": {
+  "text": "Car!",
+  "heard": "Car!",
+  "wer": 0,
+  "sec": 0.61
+ },
+ "bus": {
+  "text": "Bus!",
+  "heard": "bus!",
+  "wer": 0,
+  "sec": 0.5
+ },
+ "fire truck": {
+  "text": "Fire truck!",
+  "heard": "Fire  truck!",
+  "wer": 0,
+  "sec": 0.71
+ },
+ "train": {
+  "text": "Train!",
+  "heard": "train!",
+  "wer": 0,
+  "sec": 0.68
+ },
+ "airplane": {
+  "text": "Airplane!",
+  "heard": "airplane!",
+  "wer": 0,
+  "sec": 0.94
+ },
+ "helicopter": {
+  "text": "Helicopter!",
+  "heard": "helicopter!",
+  "wer": 0,
+  "sec": 1.0
+ },
+ "boat": {
+  "text": "Boat!",
+  "heard": "Boat!",
+  "wer": 0,
+  "sec": 0.76
+ },
+ "bike": {
+  "text": "Bike!",
+  "heard": "bike!",
+  "wer": 0,
+  "sec": 0.69
+ },
+ "balloon": {
+  "text": "Balloon!",
+  "heard": "balloon!",
+  "wer": 0,
+  "sec": 0.98
+ },
+ "present": {
+  "text": "Present!",
+  "heard": "Present!",
+  "wer": 0,
+  "sec": 0.6
+ },
+ "birthday cake": {
+  "text": "Birthday cake!",
+  "heard": "birthday  cake",
+  "wer": 0,
+  "sec": 1.59
+ },
+ "crown": {
+  "text": "Crown!",
+  "heard": "Crown!",
+  "wer": 0,
+  "sec": 0.81
+ },
+ "heart": {
+  "text": "Heart!",
+  "heard": "Heart.",
+  "wer": 0,
+  "sec": 0.53
+ },
+ "teddy bear": {
+  "text": "Teddy bear!",
+  "heard": "teddy  bear.",
+  "wer": 0,
+  "sec": 0.73
+ },
+ "ball": {
+  "text": "Ball!",
+  "heard": "ball!",
+  "wer": 0,
+  "sec": 0.66
+ },
+ "guitar": {
+  "text": "Guitar!",
+  "heard": "Guitar.",
+  "wer": 0,
+  "sec": 0.71
+ },
+ "drum": {
+  "text": "Drum!",
+  "heard": "Drum.",
+  "wer": 0,
+  "sec": 0.74
+ },
+ "piano": {
+  "text": "Piano!",
+  "heard": "piano",
+  "wer": 0,
+  "sec": 1.44
+ },
+ "red": {
+  "text": "Red!",
+  "heard": "Red!",
+  "wer": 0,
+  "sec": 0.74
+ },
+ "that's red": {
+  "text": "That's red.",
+  "heard": "that's  red.",
+  "wer": 0,
+  "sec": 0.8
+ },
+ "pink": {
+  "text": "Pink!",
+  "heard": "Pink!",
+  "wer": 0,
+  "sec": 0.6
+ },
+ "that's pink": {
+  "text": "That's pink.",
+  "heard": "That's  pink.",
+  "wer": 0,
+  "sec": 0.93
+ },
+ "orange": {
+  "text": "Orange!",
+  "heard": "orange",
+  "wer": 0,
+  "sec": 1.18
+ },
+ "that's orange": {
+  "text": "That's orange.",
+  "heard": "That's  orange.",
+  "wer": 0,
+  "sec": 1.03
+ },
+ "yellow": {
+  "text": "Yellow!",
+  "heard": "Yellow!",
+  "wer": 0,
+  "sec": 0.83
+ },
+ "that's yellow": {
+  "text": "That's yellow.",
+  "heard": "That's  yellow.",
+  "wer": 0,
+  "sec": 1.02
+ },
+ "that's green": {
+  "text": "That's green.",
+  "heard": "That's  green.",
+  "wer": 0,
+  "sec": 1.48
+ },
+ "blue": {
+  "text": "Blue!",
+  "heard": "Blue!",
+  "wer": 0,
+  "sec": 0.75
+ },
+ "that's blue": {
+  "text": "That's blue.",
+  "heard": "That's  blue.",
+  "wer": 0,
+  "sec": 1.01
+ },
+ "purple": {
+  "text": "Purple!",
+  "heard": "purple.",
+  "wer": 0,
+  "sec": 0.68
+ },
+ "that's purple": {
+  "text": "That's purple.",
+  "heard": "That's  purple.",
+  "wer": 0,
+  "sec": 1.36
+ },
+ "brown": {
+  "text": "Brown!",
+  "heard": "Brown!",
+  "wer": 0,
+  "sec": 0.79
+ },
+ "that's brown": {
+  "text": "That's brown.",
+  "heard": "That's  brown.",
+  "wer": 0,
+  "sec": 0.99
+ },
+ "black": {
+  "text": "Black!",
+  "heard": "Black!",
+  "wer": 0,
+  "sec": 0.54
+ },
+ "that's black": {
+  "text": "That's black.",
+  "heard": "that's  black.",
+  "wer": 0,
+  "sec": 0.73
+ },
+ "white": {
+  "text": "White!",
+  "heard": "White!",
+  "wer": 0,
+  "sec": 0.7
+ },
+ "that's white": {
+  "text": "That's white.",
+  "heard": "That's  white.",
+  "wer": 0,
+  "sec": 0.82
+ },
+ "gray": {
+  "text": "Gray!",
+  "heard": "gray!",
+  "wer": 0,
+  "sec": 0.81
+ },
+ "that's gray": {
+  "text": "That's gray.",
+  "heard": "That's  gray.",
+  "wer": 0,
+  "sec": 1.11
+ },
+ "can you color the glowing part red": {
+  "text": "Can you color the glowing part red?",
+  "heard": "Can you color the glowing part red?  Met!",
+  "wer": 0.14,
+  "sec": 3.02
+ },
+ "yes that is red": {
+  "text": "Yes! That is red!",
+  "heard": "Yes, that is red.",
+  "wer": 0.0,
+  "sec": 2.05
+ },
+ "can you find red": {
+  "text": "Can you find red?",
+  "heard": "Can you find red?",
+  "wer": 0.0,
+  "sec": 1.22
+ },
+ "find the glowing part and color it red": {
+  "text": "Find the glowing part and color it red!",
+  "heard": "Find the glowing part and color it! Red!",
+  "wer": 0.0,
+  "sec": 2.74
+ },
+ "can you color the glowing part pink": {
+  "text": "Can you color the glowing part pink?",
+  "heard": "Can you color the glowing part pink?",
+  "wer": 0.0,
+  "sec": 4.74
+ },
+ "yes that is pink": {
+  "text": "Yes! That is pink!",
+  "heard": "Yes, that is pink.",
+  "wer": 0.0,
+  "sec": 1.54
+ },
+ "can you find pink": {
+  "text": "Can you find pink?",
+  "heard": "Can you find pink?",
+  "wer": 0.0,
+  "sec": 1.05
+ },
+ "find the glowing part and color it pink": {
+  "text": "Find the glowing part and color it pink!",
+  "heard": "Find the glowing part and color it pink!",
+  "wer": 0.0,
+  "sec": 1.82
+ },
+ "can you color the glowing part orange": {
+  "text": "Can you color the glowing part orange?",
+  "heard": "Can you color the glowing part?  Orange!",
+  "wer": 0.0,
+  "sec": 2.34
+ },
+ "yes that is orange": {
+  "text": "Yes! That is orange!",
+  "heard": "Yes, that is orange.",
+  "wer": 0.0,
+  "sec": 1.71
+ },
+ "can you find orange": {
+  "text": "Can you find orange?",
+  "heard": "Can you find orange?",
+  "wer": 0.0,
+  "sec": 1.4
+ },
+ "find the glowing part and color it orange": {
+  "text": "Find the glowing part and color it orange!",
+  "heard": "Find the glowing part and color it! Orange!",
+  "wer": 0.0,
+  "sec": 2.97
+ },
+ "can you color the glowing part yellow": {
+  "text": "Can you color the glowing part yellow?",
+  "heard": "Can you color the glowing part yellow?",
+  "wer": 0.0,
+  "sec": 2.21
+ },
+ "yes that is yellow": {
+  "text": "Yes! That is yellow!",
+  "heard": "Yes, that is yellow!",
+  "wer": 0.0,
+  "sec": 1.83
+ },
+ "can you find yellow": {
+  "text": "Can you find yellow?",
+  "heard": "Can you find yellow?",
+  "wer": 0.0,
+  "sec": 1.38
+ },
+ "find the glowing part and color it yellow": {
+  "text": "Find the glowing part and color it yellow!",
+  "heard": "Find the glowing part and color it yellow.",
+  "wer": 0.0,
+  "sec": 3.21
+ },
+ "can you color the glowing part green": {
+  "text": "Can you color the glowing part green?",
+  "heard": "Can you color the glowing part?  Green!",
+  "wer": 0.0,
+  "sec": 2.73
+ },
+ "yes that is green": {
+  "text": "Yes! That is green!",
+  "heard": "Yes, that is green!",
+  "wer": 0.0,
+  "sec": 1.98
+ },
+ "can you find green": {
+  "text": "Can you find green?",
+  "heard": "Can you find green?",
+  "wer": 0.0,
+  "sec": 1.32
+ },
+ "find the glowing part and color it green": {
+  "text": "Find the glowing part and color it green!",
+  "heard": "Find the glowing part and color it green.",
+  "wer": 0.0,
+  "sec": 2.56
+ },
+ "can you color the glowing part blue": {
+  "text": "Can you color the glowing part blue?",
+  "heard": "Can you color the glowing part blue?",
+  "wer": 0.0,
+  "sec": 1.94
+ },
+ "yes that is blue": {
+  "text": "Yes! That is blue!",
+  "heard": "Yes, that is blue!",
+  "wer": 0.0,
+  "sec": 1.98
+ },
+ "can you find blue": {
+  "text": "Can you find blue?",
+  "heard": "Can you find blue?",
+  "wer": 0.0,
+  "sec": 1.13
+ },
+ "find the glowing part and color it blue": {
+  "text": "Find the glowing part and color it blue!",
+  "heard": "Find the glowing part and color it blue!",
+  "wer": 0.0,
+  "sec": 2.68
+ },
+ "can you color the glowing part purple": {
+  "text": "Can you color the glowing part purple?",
+  "heard": "Can you color the glowing part purple?",
+  "wer": 0.0,
+  "sec": 1.98
+ },
+ "yes that is purple": {
+  "text": "Yes! That is purple!",
+  "heard": "Yes, that is purple.",
+  "wer": 0.0,
+  "sec": 1.76
+ },
+ "can you find purple": {
+  "text": "Can you find purple?",
+  "heard": "Can you find purple?",
+  "wer": 0.0,
+  "sec": 1.46
+ },
+ "find the glowing part and color it purple": {
+  "text": "Find the glowing part and color it purple!",
+  "heard": "Find the glowing part and color it purple!",
+  "wer": 0.0,
+  "sec": 2.7
+ },
+ "can you color the glowing part brown": {
+  "text": "Can you color the glowing part brown?",
+  "heard": "Can you color the glowing part brown?",
+  "wer": 0.0,
+  "sec": 2.16
+ },
+ "yes that is brown": {
+  "text": "Yes! That is brown!",
+  "heard": "Yes, that is brown!",
+  "wer": 0.0,
+  "sec": 1.7
+ },
+ "can you find brown": {
+  "text": "Can you find brown?",
+  "heard": "Can you find Brown?",
+  "wer": 0.0,
+  "sec": 1.13
+ },
+ "find the glowing part and color it brown": {
+  "text": "Find the glowing part and color it brown!",
+  "heard": "Find the glowing part and color it brown!",
+  "wer": 0.0,
+  "sec": 3.06
+ },
+ "great job": {
+  "text": "Great job!",
+  "heard": "Great  job!",
+  "wer": 0,
+  "sec": 0.88
+ },
+ "you got it": {
+  "text": "You got it!",
+  "heard": "You got it!",
+  "wer": 0.0,
+  "sec": 1.38
+ },
+ "super coloring": {
+  "text": "Super coloring!",
+  "heard": "super  coloring.",
+  "wer": 0,
+  "sec": 1.05
+ },
+ "wonderful": {
+  "text": "Wonderful!",
+  "heard": "Wonderful.",
+  "wer": 0,
+  "sec": 1.03
+ },
+ "you are a color champion": {
+  "text": "You are a color champion!",
+  "heard": "You, are a color champion.",
+  "wer": 0.0,
+  "sec": 1.91
+ },
+ "hi i can talk": {
+  "text": "Hi! I can talk!",
+  "heard": "Hi, I can talk.",
+  "wer": 0.0,
+  "sec": 1.28
+ },
+ "let's spell it": {
+  "text": "Let's spell it!",
+  "heard": "Let's spell it!",
+  "wer": 0.0,
+  "sec": 1.51
+ },
+ "oops that's okay": {
+  "text": "Oops! That\u2019s okay.",
+  "heard": "Oops! That's okay!",
+  "wer": 0.5,
+  "sec": 1.61
+ },
+ "no problem let's try again": {
+  "text": "No problem, let\u2019s try again!",
+  "heard": "No problem. Let's try again.",
+  "wer": 0.33,
+  "sec": 1.77
+ },
+ "undo is magic": {
+  "text": "Undo is magic!",
+  "heard": "Woohoo! Is magic!",
+  "wer": 0.33,
+  "sec": 2.69
+ },
+ "a fresh new page": {
+  "text": "A fresh new page!",
+  "heard": "A plus new page!",
+  "wer": 0.25,
+  "sec": 1.43
+ },
+ "let's make something new": {
+  "text": "Let\u2019s make something new!",
+  "heard": "Let's make something new!",
+  "wer": 0.4,
+  "sec": 1.58
+ },
+ "ooh pretty": {
+  "text": "Ooh, pretty!",
+  "heard": "Ooh,  pretty!",
+  "wer": 0,
+  "sec": 1.25
+ },
+ "i love that color": {
+  "text": "I love that color!",
+  "heard": "I love that color.",
+  "wer": 0.0,
+  "sec": 1.52
+ },
+ "you're a real artist": {
+  "text": "You\u2019re a real artist!",
+  "heard": "You're a real artist.",
+  "wer": 0.4,
+  "sec": 1.42
+ },
+ "so creative": {
+  "text": "So creative!",
+  "heard": "so  creative!",
+  "wer": 0,
+  "sec": 1.18
+ },
+ "wow look at that": {
+  "text": "Wow, look at that!",
+  "heard": "Wow! Look at that!",
+  "wer": 0.0,
+  "sec": 1.39
+ },
+ "keep going it looks great": {
+  "text": "Keep going, it looks great!",
+  "heard": "Keep going, it looks great.",
+  "wer": 0.0,
+  "sec": 1.64
+ },
+ "tap a shape with the paint bucket to fill it": {
+  "text": "Tap a shape with the paint bucket to fill it.",
+  "heard": "Tap a shape with a paint bucket to fill it.",
+  "wer": 0.1,
+  "sec": 2.34
+ },
+ "try the game i'll ask you for colors": {
+  "text": "Try the target game! I\u2019ll ask you for colors.",
+  "heard": "Try the target game. I'll ask you for colors.",
+  "wer": 0.0,
+  "sec": 2.96
+ },
+ "brushes stay inside the lines on coloring pages": {
+  "text": "Brushes stay inside the lines on coloring pages.",
+  "heard": "Brushes, stay inside the lines on coloring pages.",
+  "wer": 0.0,
+  "sec": 2.92
+ },
+ "tap the book to find coloring pages": {
+  "text": "Tap the book to find coloring pages!",
+  "heard": "Tap the book to find coloring pages.",
+  "wer": 0.0,
+  "sec": 2.15
+ },
+ "try the rainbow brush": {
+  "text": "Try the rainbow brush!",
+  "heard": "Try the rainbow brush.",
+  "wer": 0.0,
+  "sec": 1.28
+ },
+ "stamps are fun tap the star": {
+  "text": "Stamps are fun! Tap the star.",
+  "heard": "Stamps are fun, tap the star.",
+  "wer": 0.0,
+  "sec": 2.38
+ },
+ "try stripes or dots on the paint bucket": {
+  "text": "Try stripes or dots on the paint bucket!",
+  "heard": "Try stripes or dots on the pink bucket.",
+  "wer": 0.12,
+  "sec": 2.21
+ },
+ "tap anywhere to stamp": {
+  "text": "Tap anywhere to stamp!",
+  "heard": "Tap anywhere to stamp!",
+  "wer": 0.0,
+  "sec": 2.57
+ },
+ "you're doing great": {
+  "text": "You\u2019re doing great!",
+  "heard": "You're doing great!",
+  "wer": 0.0,
+  "sec": 1.32
+ },
+ "every picture you make is special": {
+  "text": "Every picture you make is special.",
+  "heard": "Every picture you make is special.",
+  "wer": 0.0,
+  "sec": 2.25
+ },
+ "let's make something happy together": {
+  "text": "Let\u2019s make something happy together!",
+  "heard": "Let's make something happy together!",
+  "wer": 0.0,
+  "sec": 2.13
+ },
+ "hold me for a hug": {
+  "text": "Hold me for a hug!",
+  "heard": "Hold me for a hug.",
+  "wer": 0.0,
+  "sec": 1.21
+ },
+ "oh hi again": {
+  "text": "Oh! Hi again!",
+  "heard": "Oh, hi again.",
+  "wer": 0.0,
+  "sec": 1.59
+ },
+ "hi i'm back": {
+  "text": "Hi! I\u2019m back!",
+  "heard": "Hi, I'm back!",
+  "wer": 0.0,
+  "sec": 1.63
+ },
+ "that tickles": {
+  "text": "That tickles!",
+  "heard": "That  tickles.",
+  "wer": 0,
+  "sec": 1.49
+ },
+ "aww a hug thank you": {
+  "text": "Aww, a hug! Thank you!",
+  "heard": "Ah! A hug! Thank you!",
+  "wer": 0.2,
+  "sec": 2.25
+ },
+ "you're my best friend": {
+  "text": "You\u2019re my best friend!",
+  "heard": "You're my best friend.",
+  "wer": 0.0,
+  "sec": 1.3
+ },
+ "hi let's make something": {
+  "text": "Hi! Let\u2019s make something!",
+  "heard": "Hi! Let's make something!",
+  "wer": 0.0,
+  "sec": 2.11
+ }
+}

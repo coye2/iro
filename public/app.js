@@ -345,7 +345,7 @@
       button.setAttribute('aria-label', `Choose ${stamp} stamp`);
       button.classList.toggle('is-selected', stamp === state.stamp);
       button.addEventListener('click', () => {
-        state.stamp = stamp; selectTool('stamp', false); renderStamps(); closeSheets(); showToast(stamp); playSound('magic'); haptic(15); const sw = STAMP_WORDS[stamp]; if (sw) { const a = ANIMALS[sw]; showWord(sw, a ? `A ${sw} says ${a[0]}!` : '', stamp); say(a ? `${cap(sw)}! A ${sw} says ${a[0]}.` : `${cap(sw)}!`); }
+        state.stamp = stamp; selectTool('stamp', false); renderStamps(); closeSheets(); showToast(stamp); playSound('magic'); haptic(15); const sw = STAMP_WORDS[stamp]; if (sw) { const a = ANIMALS[sw]; showWord(sw, a ? `A ${sw} says ${a[0]}!` : '', stamp); say(a ? [`${cap(sw)}!`, `A ${sw} says ${a[0]}.`] : `${cap(sw)}!`); }
       });
       stampGrid.appendChild(button);
     });
@@ -1369,20 +1369,47 @@
   // things out, a color game, letters and numbers pages, and simple animal facts.
   const cap = w => w.charAt(0).toUpperCase() + w.slice(1);
   let voice = null;
-  function pickVoice() { try { const vs = speechSynthesis.getVoices(); voice = vs.find(v => /^en/i.test(v.lang) && /Junior|Child|Kid/i.test(v.name)) || vs.find(v => /en[-_]US/i.test(v.lang) && /Samantha|Ava|Google US|Aria|Jenny/i.test(v.name)) || vs.find(v => /^en/i.test(v.lang)) || null; } catch (_) {} }
+  // Pick the most natural voice on the device: iPhones and Macs ship Enhanced/Premium
+  // voices that sound far more human than the default ones.
+  function pickVoice() { try { const vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)); const score = v => (/premium/i.test(v.name) ? 40 : 0) + (/enhanced|natural|neural/i.test(v.name) ? 30 : 0) + (/en[-_]US/i.test(v.lang) ? 8 : 0) + (/Samantha|Ava|Allison|Susan|Zoe|Nicky|Google US English|Aria|Jenny/i.test(v.name) ? 10 : 0) - (/Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Deranged|Good News|Hysterical|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Fred|Junior|Ralph|Kathy|Grandpa|Grandma|Rocko|Shelley|Eddy|Flo|Reed|Sandy/i.test(v.name) ? 100 : 0); voice = vs.sort((a, b) => score(b) - score(a))[0] || null; } catch (_) {} }
   if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.addEventListener?.('voiceschanged', pickVoice); }
+  // Iro's own recorded voice: clips in voice/ of the repo, served free by jsDelivr and kept
+  // for offline by the service worker. Anything without a clip uses the device voice instead.
+  const VOICE = window.IRO_VOICE || null, clipCache = new Map();
+  let sayToken = 0, sayNodes = [], talkTimer = 0;
+  const clipKey = t => String(t).toLowerCase().replace(/[’‘]/g, "'").replace(/[^a-z0-9' ]+/g, ' ').trim().replace(/\s+/g, ' ');
+  function voiceCtx() { try { if (!state.audioContext) state.audioContext = new (window.AudioContext || window.webkitAudioContext)(); if (state.audioContext.state === 'suspended') state.audioContext.resume(); return state.audioContext; } catch (_) { return null; } }
+  function loadClip(id) {
+    if (!clipCache.has(id)) clipCache.set(id, fetch(VOICE.base + id + '.mp3').then(r => { if (!r.ok) throw new Error('clip'); return r.arrayBuffer(); })
+      .then(b => new Promise((ok, no) => voiceCtx().decodeAudioData(b, ok, no))).catch(e => { clipCache.delete(id); throw e; }));
+    return clipCache.get(id);
+  }
+  function stopSpeech() { sayToken++; sayNodes.forEach(n => { try { n.stop(); } catch (_) {} }); sayNodes = []; try { speechSynthesis.cancel(); } catch (_) {} }
   function say(parts) {
-    if (!state.settings.talk || !('speechSynthesis' in window)) return;
+    if (!state.settings.talk) return;
+    const list = (Array.isArray(parts) ? parts : [parts]).filter(Boolean);
+    stopSpeech(); const token = sayToken;
+    const ids = VOICE ? list.map(t => VOICE.clips[clipKey(t)]) : [];
+    const ctx = ids.length && ids.every(Boolean) ? voiceCtx() : null;
+    if (!ctx) { speakDevice(list); return; }
+    Promise.all(ids.map(loadClip)).then(bufs => {
+      if (token !== sayToken) return;
+      let at = ctx.currentTime + .04;
+      bufs.forEach((b, i) => { const src = ctx.createBufferSource(); src.buffer = b; src.connect(ctx.destination); src.start(at); sayNodes.push(src); at += b.duration + (clipKey(list[i]).length <= 2 ? .1 : .22); });
+      buddyTalking(true); clearTimeout(talkTimer); talkTimer = setTimeout(() => { if (token === sayToken) buddyTalking(false); }, (at - ctx.currentTime) * 1000);
+    }).catch(() => { if (token === sayToken) speakDevice(list); });
+  }
+  function speakDevice(list) {
+    if (!('speechSynthesis' in window)) return;
     try {
-      speechSynthesis.cancel();
-      const list = Array.isArray(parts) ? parts : [parts];
       list.forEach((t, i) => { const u = new SpeechSynthesisUtterance(t); if (voice) u.voice = voice; u.lang = voice?.lang || 'en-US';
-        u.rate = .92; u.pitch = 1.65; // higher and a little slower: young and gentle
+        u.rate = .9; u.pitch = 1.12; // natural voice, a little brighter and slower for kids
         if (i === 0) u.onstart = () => buddyTalking(true);
         if (i === list.length - 1) { u.onend = () => buddyTalking(false); u.onerror = () => buddyTalking(false); }
         speechSynthesis.speak(u); });
     } catch (_) {}
   }
+  window.addEventListener('pointerdown', () => { if (VOICE && state.settings.talk) voiceCtx(); }, { passive: true }); // iPhones only allow audio after a tap
   function spellParts(word) { const w = word.replace(/[^a-z]/gi, ''); return w.length && w.length <= 8 ? [...w.toUpperCase()].map(l => l + '.') : []; }
 
   // Word card: big letter tiles that light up one by one, with a replay button.
@@ -1471,7 +1498,7 @@
     if (a) {
       const [sound, fact] = ANIMALS[a];
       showWord(a, `${cap(a)}s say “${sound}”. ${fact}`, '', null);
-      lastSay = [`${cap(a)}!`, `A ${a} says ${sound}.`, fact, ...(a.length <= 6 ? [`${cap(a)} is spelled`, ...spellParts(a)] : [])];
+      lastSay = [`${cap(a)}!`, `A ${a} says ${sound}.`, fact, ...(a.length <= 6 ? [`Let's spell it!`, ...spellParts(a)] : [])];
       say(lastSay);
       return true;
     }
@@ -1523,13 +1550,13 @@
       if (game.round >= game.rounds) setTimeout(finishGame, 1500); else setTimeout(nextRound, 1800);
     } else {
       const msg = `That's ${got}. Can you find ${game.want}?`; buddyMood('think');
-      showWord(game.want, msg, '🎯', null); say(msg); lastSay = [msg];
+      showWord(game.want, msg, '🎯', null); lastSay = [`That's ${got}.`, `Can you find ${game.want}?`]; say(lastSay);
     }
   }
   function finishGame() { if (!game) return; stopGame(true); cheer('Color champion!'); celebrate(30); say('You are a color champion!'); }
 
   function bindLearn() {
-    document.getElementById('talkToggle')?.addEventListener('click', () => { toggleSetting('talk'); if (state.settings.talk) say('Hi! I can talk!'); else try { speechSynthesis.cancel(); } catch (_) {} });
+    document.getElementById('talkToggle')?.addEventListener('click', () => { toggleSetting('talk'); if (state.settings.talk) say('Hi! I can talk!'); else stopSpeech(); });
     document.getElementById('wordSay')?.addEventListener('click', e => { e.stopPropagation(); if (lastSay) say(lastSay); else { const w = document.querySelector('.wc-word')?.textContent || ''; say([...spellParts(w), cap(w.toLowerCase()) + '!']); } });
     document.getElementById('gameButton')?.addEventListener('click', () => { if (game) stopGame(); else startGame(); });
     updateSettingsUI();
@@ -1544,7 +1571,8 @@
   let buddyBubbleTimer = 0, buddyMoodTimer = 0, buddyIdleTimer = 0, lastRemark = 0, tipIndex = 0, holdTimer = 0, asleep = false;
   function buddyMood(mood, ms) {
     const b = buddy(); if (!b || !buddyOn()) return;
-    wakeBuddy(true);
+    if (b.classList.contains('is-away') && !['party', 'think', 'pet'].includes(mood)) return; // small reactions don't call Iro in
+    showBuddy();
     b.classList.remove('m-hop', 'm-party', 'm-nod', 'm-think', 'm-wiggle', 'm-happy', 'm-pet');
     void b.offsetWidth; b.classList.add('m-' + mood);
     clearTimeout(buddyMoodTimer); buddyMoodTimer = setTimeout(() => b.classList.remove('m-' + mood), ms || (mood === 'party' ? 1600 : 900));
@@ -1559,11 +1587,15 @@
   }
   function buddySay(text, mood) {
     const b = buddy(), bubble = document.getElementById('buddyBubble'); if (!b || !bubble || !buddyOn()) return;
+    showBuddy(Math.max(4200, text.length * 90 + 1800));
     bubble.textContent = text; bubble.hidden = false; bubble.classList.remove('is-visible'); void bubble.offsetWidth; bubble.classList.add('is-visible');
     clearTimeout(buddyBubbleTimer); buddyBubbleTimer = setTimeout(() => { bubble.classList.remove('is-visible'); setTimeout(() => { bubble.hidden = true; }, 250); }, Math.max(2600, text.length * 75));
     if (mood) buddyMood(mood);
   }
-  function buddyTalking(on) { buddy()?.classList.toggle('is-talking', !!on && buddyOn()); }
+  function buddyTalking(on) { const b = buddy(); if (!b || b.classList.contains('is-away')) return; b.classList.toggle('is-talking', !!on && buddyOn()); if (on) showBuddy(); else hideBuddySoon(2200); } // only animates if Iro is already out
+  let awayTimer = 0;
+  function showBuddy(ms = 3500) { const b = buddy(); if (!b || !buddyOn()) return; b.classList.remove('is-away'); hideBuddySoon(ms); }
+  function hideBuddySoon(ms) { clearTimeout(awayTimer); awayTimer = setTimeout(() => { if (buddy()?.classList.contains('is-talking')) return hideBuddySoon(1500); buddy()?.classList.add('is-away'); }, ms); }
   // A comment only now and then, so Iro never nags.
   function remark(text, mood, chance = 1) {
     const now = Date.now(); if (now - lastRemark < 9000 || Math.random() > chance) { if (mood) buddyMood(mood); return; }
@@ -1588,7 +1620,6 @@
     const t = tips[tipIndex++ % tips.length]; buddySay(t, 'hop'); say(t);
   }
   function wakeBuddy(quiet) {
-    clearTimeout(buddyIdleTimer); buddyIdleTimer = setTimeout(sleepBuddy, 45000);
     if (!asleep) return; asleep = false; buddy()?.classList.remove('is-asleep');
     if (!quiet) { buddySay('Oh! Hi again!', 'hop'); say('Oh! Hi again!'); }
   }
@@ -1596,6 +1627,7 @@
   function buddyNoticeDraw(event) {
     const b = buddy(); if (!b || !buddyOn()) return;
     wakeBuddy(true);
+    if (b.classList.contains('is-away')) return;
     const r = b.getBoundingClientRect(), dx = event.clientX - (r.left + r.width / 2), dy = event.clientY - (r.top + r.height / 2);
     b.style.setProperty('--lean', `${Math.max(-10, Math.min(10, dx / 30)).toFixed(1)}deg`);
     b.classList.toggle('is-near', Math.hypot(dx, dy) < 140);
@@ -1612,8 +1644,7 @@
     b.addEventListener('pointerleave', end); b.addEventListener('pointercancel', end);
     b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); buddyTip(); } });
     ['pointerdown', 'keydown'].forEach(t => window.addEventListener(t, e => { if (!b.contains(e.target)) wakeBuddy(true); }, { passive: true }));
-    wakeBuddy(true);
-    setTimeout(() => { if (buddyOn() && !document.getElementById('pagesPanel')?.classList.contains('is-open')) buddyMood('hop'); }, 900);
+    setTimeout(() => { if (buddyOn() && !document.getElementById('pagesPanel')?.classList.contains('is-open')) { const t = 'Hi! Let’s make something!'; buddySay(t, 'hop'); say(t); } }, 1100);
   }
 
   initialize();
