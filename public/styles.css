@@ -325,3 +325,7 @@ body { background: #fff; color: var(--ink); }
 .stamp-tabs { margin: 0 -14px 12px; padding: 2px 14px 12px; border-bottom: 1px solid var(--line); }
 .stamp-tab { width: 50px; height: 50px; border-radius: 999px; font-size: 26px; }
 .page-thumb img { width: 88%; height: 88%; object-fit: contain; }
+
+.pages-action { background: var(--accent-soft) !important; border-color: #ddd3fb !important; }
+.action-button svg.pages-icon { width: 30px; height: 30px; stroke: none; }
+@media (max-width: 430px) { .action-button svg.pages-icon { width: 26px; height: 26px; } }

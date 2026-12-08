@@ -1,4 +1,4 @@
-const CACHE = 'iro-v5-5';
+const CACHE = 'iro-v5-6';
 const LIBRARY_CACHE = 'iro-library-v1'; // streamed pages a kid has opened, kept for offline
 const ASSETS = [
   './',
