@@ -48,13 +48,21 @@
     '#5e35b1','#8e5bff','#bb58e8','#e040fb','#ff00a8','#ff70b7'
   ];
 
-  const stamps = [
-    '⭐','💖','🌈','🦄','🦋','🌸','🌼','☀️','🌙','☁️',
-    '🍓','🍉','🍦','🧁','🍭','🐶','🐱','🐰','🐼','🦕',
-    '🚀','👑','🎀','🎈','✨','😊','😍','🥳','🫶','💎',
-    '🐝','🐞','🐬','🐢','🍒','🍪','🎵','⚡','🌟','💐',
-    '🪐','🌍','🛸','🐙','🦖','🐸','🦊','🐥','🍩','🍬'
+  // Stamps in themed sets, each picked to read clearly at small sizes.
+  const STAMP_SETS = [
+    ['⭐','Favorites',['⭐','💖','🌈','🦄','🦋','🌸','☀️','🌙','🎈','👑','✨','🎀','🍓','🧁','🐶','🐱','🚀','💎','🌟','🫶']],
+    ['🐶','Animals',['🐶','🐱','🐰','🐻','🐼','🐨','🦊','🐯','🦁','🐮','🐷','🐸','🐵','🐔','🐥','🦉','🐧','🦒','🐘','🦓','🦔','🐿️','🐢','🦄']],
+    ['🐠','Ocean',['🐠','🐟','🐡','🐬','🐳','🦈','🐙','🦀','🦞','🦐','🦭','🐚','🪸','🌊','⚓']],
+    ['🦋','Bugs',['🦋','🐝','🐞','🐛','🐌','🦗','🪲','🐜']],
+    ['🦕','Dinos',['🦕','🦖','🐊','🐉','🥚','🌋','🌴','🦴']],
+    ['🌸','Nature',['🌸','🌼','🌻','🌷','🌹','💐','🍀','🍁','🍄','🌵','🌲','🌳','🍃','☀️','🌤️','☁️','🌧️','❄️','⛄','🌈']],
+    ['🍦','Food',['🍓','🍒','🍎','🍌','🍉','🍇','🍑','🍍','🥕','🌽','🍦','🍩','🍪','🧁','🍰','🍭','🍬','🍫','🍕','🥞']],
+    ['🚀','Space',['🚀','🛸','🪐','🌍','🌙','⭐','🌟','💫','☄️','👽','🛰️','🔭']],
+    ['🚗','Go!',['🚗','🚕','🚌','🚒','🚓','🚑','🚜','🏎️','🚂','✈️','🚁','⛵','🚲','🛴','🎈','🪁']],
+    ['🎉','Party',['🎉','🎊','🎁','🎂','🎈','🎀','🪅','🎵','🎶','🥳','😊','😍','🤩','😺','👑','🏆']],
+    ['💖','Shapes',['💖','💜','💙','💚','💛','🧡','❤️','⭐','✨','💎','🔷','🔶','🟣','🟢','🔵','🟡']]
   ];
+  const stamps = [...new Set(STAMP_SETS.flatMap(set => set[2]))];
 
   const backgrounds = [
     { id: 'paper', icon: '⬜', preview: 'linear-gradient(#fff,#fff)' },
@@ -109,6 +117,8 @@
   const KEYS = { current: 'iro-current-id', prefs: 'iro-prefs', migrated: 'iro-storage-migrated-v1' };
   const lineCanvas = document.getElementById('lineCanvas');
   const lineCtx = lineCanvas.getContext('2d', { willReadFrequently: true });
+  const strokeCanvas = document.getElementById('strokeCanvas');
+  const strokeCtx = strokeCanvas.getContext('2d');
   const LEGACY_KEYS = { current: 'scribble-spark-current-id', prefs: 'scribble-spark-prefs' };
 
   async function initialize() {
@@ -313,8 +323,13 @@
   }
 
   function renderStamps() {
+    let tabs = document.getElementById('stampTabs');
+    if (!tabs) { tabs = document.createElement('div'); tabs.id = 'stampTabs'; tabs.className = 'stamp-tabs'; tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', 'Stamp sets'); stampGrid.before(tabs);
+      tabs.addEventListener('click', e => { const t = e.target.closest('[data-set]'); if (!t) return; state.stampSet = Number(t.dataset.set); renderStamps(); playSound('tap'); haptic(8); }); }
+    const current = state.stampSet || 0;
+    tabs.innerHTML = STAMP_SETS.map(([icon, name], i) => `<button type="button" class="stamp-tab" data-set="${i}" aria-pressed="${i === current}" aria-label="${name}"><span aria-hidden="true">${icon}</span></button>`).join('');
     stampGrid.innerHTML = '';
-    stamps.forEach(stamp => {
+    STAMP_SETS[current][2].forEach(stamp => {
       const button = document.createElement('button');
       button.className = 'stamp-choice'; button.type = 'button'; button.textContent = stamp;
       button.setAttribute('aria-label', `Choose ${stamp} stamp`);
@@ -449,7 +464,8 @@
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     renderBackground();
     clearDrawingSurface(rect.width, rect.height);
-    [lineCanvas].forEach(item => { item.width = canvas.width; item.height = canvas.height; });
+    [lineCanvas, strokeCanvas].forEach(item => { item.width = canvas.width; item.height = canvas.height; });
+    strokeCtx.setTransform(dpr,0,0,dpr,0,0);
     const oldBox = state.pageBox; if (state.pageId) { state.pageBox = pageBoxFor(rect.width, rect.height); renderLines(); }
     if (snapshot) { if (state.pageId && oldBox) drawMapped(snapshot, oldW, oldH, oldBox); else ctx.drawImage(snapshot,0,0,snapshot.width,snapshot.height,0,0,oldW,oldH); } // keep the drawing at its own size, never stretched
   }
@@ -533,7 +549,7 @@
 
     if (state.tool==='fill') { drawFill(point); finishAction(); return; }
     if (state.tool==='stamp') { drawStamp(point); finishAction(); return; }
-    beginRegionClip(point); drawDot(point); trackClip(point); scheduleRegionClip();
+    beginRegionClip(point); beginStrokeLayer(); drawDot(point); beginSmooth(point); trackClip(point); scheduleRegionClip();
   }
 
   function onPointerMove(event) {
@@ -541,8 +557,8 @@
     event.preventDefault();
     const events=typeof event.getCoalescedEvents==='function'?event.getCoalescedEvents():[event];
     for (const subEvent of events) {
-      const point=pointFromEvent(subEvent); if (distance(state.lastPoint,point)<.35) continue;
-      drawSegment(state.lastPoint,point); trackClip(point); state.lastPoint=point; state.currentAction?.points.push(normalizePoint(point));
+      const raw=pointFromEvent(subEvent); if (distance(state.rawLast||state.lastPoint,raw)<.35) continue; state.rawLast=raw;
+      strokeTo(smoothPoint(raw)); trackClip(raw); state.currentAction?.points.push(normalizePoint(raw));
     }
     scheduleRegionClip();
     showBrushBubble(event.clientX,event.clientY,state.lastPoint.pressure);
@@ -550,7 +566,7 @@
 
   function onPointerUp(event) {
     if (!state.drawing||event.pointerId!==state.pointerId) return;
-    event.preventDefault(); state.drawing=false; state.pointerId=null; hideBrushBubble(); endRegionClip(); finishAction();
+    event.preventDefault(); state.drawing=false; state.pointerId=null; hideBrushBubble(); endSmooth(); commitStrokeLayer(); endRegionClip(); finishAction();
   }
 
   function transformPoint(point, transform) {
@@ -629,16 +645,22 @@
   }
 
   function drawBasicDot(point,size) {
-    ctx.save(); ctx.globalAlpha=alphaForTool(point.pressure);
-    if (state.tool==='eraser') { ctx.globalCompositeOperation='destination-out'; ctx.fillStyle='#000'; }
-    else ctx.fillStyle=state.color;
-    ctx.beginPath(); ctx.arc(point.x,point.y,Math.max(1,size/2),0,Math.PI*2); ctx.fill(); ctx.restore();
+    const layer=layerTool(), c=layer?strokeCtx:ctx;
+    c.save(); c.globalAlpha=layer?1:alphaForTool(point.pressure);
+    if (state.tool==='eraser') { c.globalCompositeOperation='destination-out'; c.fillStyle='#000'; }
+    else c.fillStyle=state.color;
+    state.lastWidth=size;
+    c.beginPath(); c.arc(point.x,point.y,Math.max(1,size/2),0,Math.PI*2); c.fill(); c.restore();
   }
   function drawBasicSegment(from,to,pressure) {
-    ctx.save(); ctx.globalAlpha=alphaForTool(pressure);
-    if (state.tool==='eraser') { ctx.globalCompositeOperation='destination-out'; ctx.strokeStyle='#000'; }
-    else ctx.strokeStyle=state.color;
-    ctx.lineWidth=effectiveWidth(pressure); ctx.lineCap=state.tool==='marker'?'butt':'round'; ctx.lineJoin='round'; drawSmoothLine(from,to); ctx.restore();
+    const layer=layerTool(), c=layer?strokeCtx:ctx;
+    // ease width changes so lines don't wobble
+    const target=effectiveWidth(pressure), width=state.lastWidth?state.lastWidth+(target-state.lastWidth)*.25:target; state.lastWidth=width;
+    c.save(); c.globalAlpha=layer?1:alphaForTool(pressure);
+    if (state.tool==='eraser') { c.globalCompositeOperation='destination-out'; c.strokeStyle='#000'; }
+    else c.strokeStyle=state.color;
+    c.lineWidth=width; c.lineCap='round'; c.lineJoin='round';
+    c.beginPath(); c.moveTo(from.x,from.y); c.lineTo(to.x,to.y); c.stroke(); c.restore();
   }
   function alphaForTool(pressure) { if(state.tool==='pencil')return .72+pressure*.22;if(state.tool==='marker')return .16+pressure*.16;if(state.tool==='brush')return .72+pressure*.25;return toolSettings[state.tool]?.alpha??1; }
   function drawSmoothLine(from,to) { const mx=(from.x+to.x)/2,my=(from.y+to.y)/2;ctx.beginPath();ctx.moveTo(from.x,from.y);ctx.quadraticCurveTo(from.x,from.y,mx,my);ctx.lineTo(to.x,to.y);ctx.stroke(); }
@@ -667,18 +689,63 @@
   function effectiveWidth(pressure) { const settings=toolSettings[state.tool]||toolSettings.pen,p=clamp(pressure,.18,1),sensitivity=state.tool==='pen'?.38:.72;return Math.max(1,state.size*settings.width*((1-sensitivity)+p*sensitivity)); }
   function pressureWithVelocity(pressure,speed) { if(pressure!==.55)return pressure;return clamp(.85-speed*.48,.28,.86); }
 
+  // Smart paint bucket for free drawing. One tap fills the shape under your finger:
+  // - stops at lines and at colors that differ from the spot you tapped,
+  // - closes small gaps in hand-drawn lines so paint doesn't leak out,
+  // - fills right up under soft line edges (no white rim) and keeps lines crisp,
+  // - tapping an area you already filled recolors it.
   function floodFill(x,y,hexColor) {
-    const dpr=Math.min(devicePixelRatio||1,3),sx=Math.floor(x*dpr),sy=Math.floor(y*dpr),width=canvas.width,height=canvas.height;
-    if(sx<0||sy<0||sx>=width||sy>=height)return;
-    const image=ctx.getImageData(0,0,width,height),data=image.data,start=(sy*width+sx)*4,target=[data[start],data[start+1],data[start+2],data[start+3]],fill=hexToRgba(hexColor);
-    if(colorDistance(target,fill)<10)return;
-    const tolerance=38,stack=[sx,sy];
-    const matches=(px,py)=>{const idx=(py*width+px)*4;return Math.abs(data[idx]-target[0])+Math.abs(data[idx+1]-target[1])+Math.abs(data[idx+2]-target[2])+Math.abs(data[idx+3]-target[3])<=tolerance;};
-    const paint=(px,py)=>{const idx=(py*width+px)*4;data[idx]=fill[0];data[idx+1]=fill[1];data[idx+2]=fill[2];data[idx+3]=255;};
-    while(stack.length){const py=stack.pop(),px=stack.pop();let left=px;while(left>=0&&matches(left,py))left--;left++;let above=false,below=false;for(let cx=left;cx<width&&matches(cx,py);cx++){paint(cx,py);if(py>0){const m=matches(cx,py-1);if(m&&!above){stack.push(cx,py-1);above=true;}else if(!m)above=false;}if(py<height-1){const m=matches(cx,py+1);if(m&&!below){stack.push(cx,py+1);below=true;}else if(!m)below=false;}}}
+    const dpr=state.dpr||Math.min(devicePixelRatio||1,3),W=canvas.width,H=canvas.height,n=W*H;
+    let sx=Math.floor(x*dpr),sy=Math.floor(y*dpr); if(sx<0||sy<0||sx>=W||sy>=H)return;
+    const image=ctx.getImageData(0,0,W,H),d=image.data,fill=hexToRgba(hexColor);
+    const s0=(sy*W+sx)*4,seed=[d[s0],d[s0+1],d[s0+2],d[s0+3]];
+    const seedEmpty=seed[3]<40;
+    if(!seedEmpty&&colorDistance(seed,[fill[0],fill[1],fill[2],255])<12)return;
+    // 1. what counts as "the same area" as the tapped spot
+    const same=new Uint8Array(n);
+    for(let i=0,k=0;i<n;i++,k+=4){
+      if(seedEmpty) same[i]=d[k+3]<40?1:0;
+      else same[i]=(Math.abs(d[k]-seed[0])+Math.abs(d[k+1]-seed[1])+Math.abs(d[k+2]-seed[2])+Math.abs(d[k+3]-seed[3])<=60)?1:0;
+    }
+    // 2. thicken the walls a little to close small gaps (square dilation, linear time)
+    const gap=Math.max(1,Math.round(2.5*dpr));
+    const open=closeGaps(same,W,H,gap);
+    let start=sy*W+sx;
+    if(!open[start]){ start=nearestOpen(open,W,H,sx,sy,gap*3); if(start<0){ start=sy*W+sx; open.set(same); } }
+    // 3. flood the area inside the thickened walls
+    const region=new Uint8Array(n),stack=[start];region[start]=1;
+    while(stack.length){
+      const i=stack.pop(),px=i%W;
+      if(px>0&&open[i-1]&&!region[i-1]){region[i-1]=1;stack.push(i-1);}
+      if(px<W-1&&open[i+1]&&!region[i+1]){region[i+1]=1;stack.push(i+1);}
+      if(i>=W&&open[i-W]&&!region[i-W]){region[i-W]=1;stack.push(i-W);}
+      if(i<n-W&&open[i+W]&&!region[i+W]){region[i+W]=1;stack.push(i+W);}
+    }
+    // 4. grow back out to the real walls and paint, blending under soft line edges
+    const grown=dilate(region,W,H,gap+1);
+    for(let i=0,k=0;i<n;i++,k+=4){
+      if(!grown[i])continue;
+      if(same[i]){d[k]=fill[0];d[k+1]=fill[1];d[k+2]=fill[2];d[k+3]=255;continue;}
+      const a=d[k+3]/255; if(a>=.98)continue; // solid line: leave it alone
+      d[k]=Math.round(d[k]*a+fill[0]*(1-a));d[k+1]=Math.round(d[k+1]*a+fill[1]*(1-a));d[k+2]=Math.round(d[k+2]*a+fill[2]*(1-a));d[k+3]=255;
+    }
     ctx.putImageData(image,0,0);
   }
-
+  // 1 where open (part of the area), after walls are thickened by r pixels.
+  function closeGaps(same,W,H,r){ const wall=new Uint8Array(same.length); for(let i=0;i<wall.length;i++)wall[i]=same[i]?0:1; const thick=dilate(wall,W,H,r); for(let i=0;i<thick.length;i++)thick[i]=thick[i]?0:1; return thick; }
+  // Square dilation by r using row and column distance sweeps.
+  function dilate(mask,W,H,r){
+    const n=W*H,row=new Uint8Array(n),out=new Uint8Array(n),INF=255;
+    for(let y=0;y<H;y++){const o=y*W;let dist=INF;for(let x=0;x<W;x++){dist=mask[o+x]?0:Math.min(INF,dist+1);row[o+x]=dist<=r?1:0;}dist=INF;for(let x=W-1;x>=0;x--){dist=mask[o+x]?0:Math.min(INF,dist+1);if(dist<=r)row[o+x]=1;}}
+    for(let x=0;x<W;x++){let dist=INF;for(let y=0;y<H;y++){const i=y*W+x;dist=row[i]?0:Math.min(INF,dist+1);out[i]=dist<=r?1:0;}dist=INF;for(let y=H-1;y>=0;y--){const i=y*W+x;dist=row[i]?0:Math.min(INF,dist+1);if(dist<=r)out[i]=1;}}
+    return out;
+  }
+  function nearestOpen(open,W,H,sx,sy,maxR){
+    for(let r=1;r<=maxR;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
+      if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;const x=sx+dx,y=sy+dy;
+      if(x>=0&&y>=0&&x<W&&y<H&&open[y*W+x])return y*W+x;}
+    return -1;
+  }
   function branchActionsIfNeeded() { if(state.visibleActionCount<state.actions.length)state.actions=state.actions.slice(0,state.visibleActionCount); }
   function finishAction() {
     state.drawing=false;state.pointerId=null;
@@ -728,9 +795,10 @@
     const points=(action.points||[]).map(denormalizePoint);if(!points.length)return;
     if(action.type==='fill'){drawFill(points[0]);await delay(150);return;}
     if(action.type==='stamp'){drawStamp(points[0]);await delay(180);return;}
-    drawDot(points[0]);
+    beginStrokeLayer();drawDot(points[0]);beginSmooth(points[0]);
     const batch=Math.max(1,Math.ceil(points.length/50));
-    for(let i=1;i<points.length;i++){if(state.stopReplay)return;drawSegment(points[i-1],points[i]);if(i%batch===0)await nextFrame();}
+    for(let i=1;i<points.length;i++){if(state.stopReplay)break;strokeTo(smoothPoint(points[i]));if(i%batch===0)await nextFrame();}
+    endSmooth();commitStrokeLayer();if(state.stopReplay)return;
     await delay(35);
   }
   function restoreSnapshot(dataUrl){return new Promise(resolve=>{const image=new Image();image.onload=()=>{const rect=canvas.getBoundingClientRect();clearDrawingSurface(rect.width,rect.height);ctx.drawImage(image,0,0,image.width,image.height,0,0,rect.width,rect.height);resolve();};image.onerror=resolve;image.src=dataUrl;});}
@@ -820,8 +888,14 @@
   // Line art sits on its own canvas above the paint. A region map (one label per
   // closed area) makes tap-to-fill exact, and keeps brush strokes inside the area
   // they started in.
-  const PAGES = Array.isArray(window.IRO_PAGES) ? window.IRO_PAGES : [];
-  const PAGE_CATS = [['all','All'],['animals','Animals'],['ocean','Ocean'],['dinosaurs','Dinosaurs'],['space','Space'],['vehicles','Vehicles'],['nature','Nature'],['fantasy','Fantasy'],['food','Food'],['seasonal','Seasons'],['letters','Letters & numbers'],['patterns','Patterns']];
+  const LIBRARY = (Array.isArray(window.IRO_LIBRARY) ? window.IRO_LIBRARY : []).map(([oc, title, cat, level, ar, svg]) => ({ id: 'oc' + oc, oc, title, cat, level, ar, svg: !!svg, remote: true }));
+  const PAGES = [...(Array.isArray(window.IRO_PAGES) ? window.IRO_PAGES : []), ...LIBRARY];
+  const OC = 'https://openclipart.org';
+  const remoteArt = p => p.svg ? `${OC}/download/${p.oc}` : `${OC}/image/800px/${p.oc}`;
+  const remoteThumb = p => `${OC}/image/200px/${p.oc}`;
+  let pageQuery = '';
+  // Picture buttons so kids who can't read yet can still find things.
+  const PAGE_CATS = [['all','🌈','All'],['little','🧸','Little ones'],['animals','🐶','Animals'],['ocean','🐠','Ocean'],['dinosaurs','🦕','Dinos'],['space','🚀','Space'],['vehicles','🚗','Things that go'],['nature','🌸','Nature'],['fantasy','👑','Magic'],['food','🍦','Food'],['seasonal','🎁','Holidays'],['letters','🔤','ABC 123'],['patterns','🔷','Patterns'],['everyday','🏠','Everyday']];
   const LINE_COLOR = '#1f1a33', LINE_WIDTH = { 1: 7, 2: 5.5, 3: 4 };
   let pageCat = 'all', lineJob = 0, clip = null, clipFrame = 0;
   const maskCanvas = document.createElement('canvas'), maskCtx = maskCanvas.getContext('2d');
@@ -854,11 +928,25 @@
         if (job !== lineJob) return resolve();
         const dpr = state.dpr || 1, b = state.pageBox;
         lineCtx.setTransform(1,0,0,1,0,0); lineCtx.clearRect(0,0,lineCanvas.width,lineCanvas.height);
-        lineCtx.drawImage(img, Math.round(b.x * dpr), Math.round(b.y * dpr), Math.round(b.s * dpr), Math.round(b.s * dpr));
+        if (!page.remote) lineCtx.drawImage(img, Math.round(b.x * dpr), Math.round(b.y * dpr), Math.round(b.s * dpr), Math.round(b.s * dpr));
+        else {
+          // Fit the streamed picture inside the square, then turn white into see-through so
+          // only the dark lines sit on top of the paint.
+          const ar = (img.naturalWidth && img.naturalHeight) ? img.naturalWidth / img.naturalHeight : (page.ar || 1);
+          const w = ar >= 1 ? b.s : b.s * ar, h = ar >= 1 ? b.s / ar : b.s;
+          const x = Math.round((b.x + (b.s - w) / 2) * dpr), y = Math.round((b.y + (b.s - h) / 2) * dpr), W = Math.round(w * dpr), H = Math.round(h * dpr);
+          lineCtx.drawImage(img, x, y, W, H);
+          try {
+            const data = lineCtx.getImageData(x, y, W, H), d = data.data;
+            for (let i = 0; i < d.length; i += 4) { const dark = 255 - (d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11); d[i] = 31; d[i + 1] = 26; d[i + 2] = 51; d[i + 3] = Math.round(d[i + 3] * Math.min(1, dark / 200)); }
+            lineCtx.putImageData(data, x, y);
+          } catch (_) {}
+        }
         buildRegions(); resolve();
       };
-      img.onerror = () => resolve();
-      img.src = pageUrl(page, false);
+      img.onerror = () => { if (job === lineJob) { setPage(null); cheer('That page needs the internet the first time.'); } resolve(); };
+      if (page.remote) img.crossOrigin = 'anonymous';
+      img.src = page.remote ? remoteArt(page) : pageUrl(page, false);
     });
   }
 
@@ -932,6 +1020,7 @@
     const x = clip.all ? 0 : Math.max(0, Math.floor(clip.x0)), y = clip.all ? 0 : Math.max(0, Math.floor(clip.y0));
     const w = (clip.all ? W : Math.min(W, Math.ceil(clip.x1))) - x, h = (clip.all ? H : Math.min(H, Math.ceil(clip.y1))) - y;
     if (w <= 0 || h <= 0) return;
+    if (strokeCanvas.classList.contains('is-active')) maskStrokeLayer(x, y, w, h);
     scratchCtx.globalCompositeOperation = 'copy'; scratchCtx.drawImage(canvas, x, y, w, h, x, y, w, h);
     scratchCtx.globalCompositeOperation = 'destination-in'; scratchCtx.drawImage(maskCanvas, x, y, w, h, x, y, w, h);
     scratchCtx.globalCompositeOperation = 'source-over';
@@ -974,12 +1063,17 @@
     state.cheerTimer = setTimeout(() => { card.classList.remove('is-visible'); setTimeout(() => { card.hidden = true; }, 300); }, 2600);
   }
 
+  const escapeText = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function renderPages() {
-    document.getElementById('pageCats').innerHTML = PAGE_CATS.filter(([id]) => id === 'all' || PAGES.some(p => p.cat === id))
-      .map(([id, name]) => `<button type="button" class="page-cat" data-cat="${id}" aria-pressed="${id === pageCat}">${name}</button>`).join('');
-    const list = PAGES.filter(p => pageCat === 'all' || p.cat === pageCat);
-    const blank = pageCat === 'all' ? `<button type="button" class="page-card page-blank" data-page=""><span class="page-thumb"><span>+</span></span><b>Blank page</b><small>Draw anything</small></button>` : '';
-    document.getElementById('pageGrid').innerHTML = blank + list.map(p => `<button type="button" class="page-card" data-page="${p.id}"><span class="page-thumb"><img src="${pageUrl(p, true)}" alt="" loading="lazy" width="200" height="200"></span><b>${p.title}</b><small class="level-${p.level}">${['Easy','Medium','Detailed'][p.level - 1]}</small></button>`).join('');
+    document.getElementById('pageCats').innerHTML = PAGE_CATS.filter(([id]) => id === 'all' || id === 'little' || PAGES.some(p => p.cat === id))
+      .map(([id, icon, name]) => `<button type="button" class="page-cat" data-cat="${id}" aria-pressed="${id === pageCat}" aria-label="${name}"><span aria-hidden="true">${icon}</span><small>${name}</small></button>`).join('');
+    const q = pageQuery.trim().toLowerCase();
+    const inCat = p => pageCat === 'all' || (pageCat === 'little' ? p.level === 1 : p.cat === pageCat);
+    const list = PAGES.filter(p => inCat(p) && (!q || p.title.toLowerCase().includes(q) || p.cat.includes(q)));
+    if (pageCat === 'little') list.sort((a, b) => (a.remote ? 1 : 0) - (b.remote ? 1 : 0));
+    const blank = pageCat === 'all' && !q ? `<button type="button" class="page-card page-blank" data-page=""><span class="page-thumb"><span>+</span></span><b>Blank page</b><small>Draw anything</small></button>` : '';
+    document.getElementById('pageCount').textContent = list.length ? `${list.length} pages` : 'No pages match';
+    document.getElementById('pageGrid').innerHTML = blank + list.map(p => `<button type="button" class="page-card" data-page="${p.id}"><span class="page-thumb"><img src="${p.remote ? remoteThumb(p) : pageUrl(p, true)}" alt="" loading="lazy" decoding="async" ${p.remote ? 'crossorigin="anonymous" ' : ''}width="200" height="200"></span><b>${escapeText(p.title)}</b><small class="level-${p.level}" aria-label="${['Easy','Medium','Detailed'][p.level - 1]}">${'●'.repeat(p.level)}${'○'.repeat(3 - p.level)}</small></button>`).join('');
   }
   function openPages(greeting) {
     document.getElementById('pagesHello').textContent = greeting || 'What shall we color?';
@@ -995,13 +1089,69 @@
   }
   function bindPages() {
     document.getElementById('pagesButton')?.addEventListener('click', () => openPages());
-    document.getElementById('pageCats').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (!b) return; pageCat = b.dataset.cat; renderPages(); });
+    document.getElementById('surpriseButton').addEventListener('click', () => {
+      const pool = PAGES.filter(p => pageCat === 'all' || (pageCat === 'little' ? p.level === 1 : p.cat === pageCat));
+      const pick = pool[Math.floor(Math.random() * pool.length)]; if (pick) openPage(pick.id);
+    });
+    document.getElementById('pageSearch').addEventListener('input', e => { pageQuery = e.target.value; renderPages(); });
+    document.getElementById('pageCats').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (!b) return; pageCat = b.dataset.cat; renderPages(); playSound('tap'); haptic(8); document.querySelector('.pages-body').scrollTo({ top: 0, behavior: 'smooth' }); });
     document.getElementById('pageGrid').addEventListener('click', e => { const b = e.target.closest('[data-page]'); if (b) openPage(b.dataset.page || null); });
   }
   async function maybeWelcome() {
     try { if (localStorage.getItem('iro-welcomed')) return; localStorage.setItem('iro-welcomed', '1'); } catch (_) { return; }
     const items = await getArtworks();
     if (!items.length && !state.canvasHasDrawing) setTimeout(() => openPages('Hi! I’m Iro. Let’s color together!'), 700);
+  }
+
+  // ---- Smooth strokes ----------------------------------------------------
+  // Points are eased to remove finger jitter, then joined with curves through the
+  // midpoints, so lines flow instead of looking like joined-up straight pieces.
+  const LAYER_TOOLS = new Set(['pencil','marker','brush']);
+  let sm = null;
+  function layerTool() { return LAYER_TOOLS.has(state.tool); }
+  function beginSmooth(p) { sm = { p0: p, p1: p, drawn: p, s: p }; state.lastPoint = p; }
+  function smoothPoint(raw) {
+    if (!sm) return raw;
+    const k = state.tool === 'pen' || state.tool === 'eraser' ? .75 : .65, s = sm.s;
+    const out = { x: s.x + (raw.x - s.x) * k, y: s.y + (raw.y - s.y) * k, pressure: raw.pressure, time: raw.time };
+    sm.s = out; return out;
+  }
+  function strokeTo(p) {
+    if (!sm) return;
+    const p0 = sm.p0, p1 = sm.p1, a = { x: (p0.x + p1.x) / 2, y: (p0.y + p1.y) / 2 }, b = { x: (p1.x + p.x) / 2, y: (p1.y + p.y) / 2 };
+    const steps = Math.max(1, Math.ceil((distance(a, p1) + distance(p1, b)) / 2.5));
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps, u = 1 - t;
+      const q = { x: u * u * a.x + 2 * u * t * p1.x + t * t * b.x, y: u * u * a.y + 2 * u * t * p1.y + t * t * b.y,
+        pressure: p1.pressure + ((p.pressure ?? .55) - (p1.pressure ?? .55)) * t, time: (p1.time ?? 0) + ((p.time ?? 0) - (p1.time ?? 0)) * t };
+      drawSegment(sm.drawn, q); sm.drawn = q;
+    }
+    sm.p0 = p1; sm.p1 = p; state.lastPoint = p;
+    if (strokeCanvas.classList.contains('is-active')) scheduleRegionClip();
+  }
+  function endSmooth() {
+    if (!sm) return;
+    if (distance(sm.drawn, sm.p1) > .5) drawSegment(sm.drawn, sm.p1);
+    sm = null; state.lastWidth = 0;
+  }
+  // See-through tools paint the whole stroke on their own layer at full strength,
+  // shown at the tool's opacity, then settle onto the picture when the finger lifts.
+  function beginStrokeLayer() {
+    state.lastWidth = 0;
+    strokeCtx.save(); strokeCtx.setTransform(1,0,0,1,0,0); strokeCtx.clearRect(0,0,strokeCanvas.width,strokeCanvas.height); strokeCtx.restore();
+    if (!layerTool()) { strokeCanvas.classList.remove('is-active'); return; }
+    strokeCanvas.style.opacity = String(alphaForTool(.55)); strokeCanvas.classList.add('is-active');
+  }
+  function commitStrokeLayer() {
+    if (!strokeCanvas.classList.contains('is-active')) return;
+    if (clip) maskStrokeLayer(0, 0, strokeCanvas.width, strokeCanvas.height);
+    ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.globalAlpha = Number(strokeCanvas.style.opacity) || 1; ctx.drawImage(strokeCanvas, 0, 0); ctx.restore();
+    strokeCtx.save(); strokeCtx.setTransform(1,0,0,1,0,0); strokeCtx.clearRect(0,0,strokeCanvas.width,strokeCanvas.height); strokeCtx.restore();
+    strokeCanvas.classList.remove('is-active');
+  }
+  function maskStrokeLayer(x, y, w, h) {
+    strokeCtx.save(); strokeCtx.setTransform(1,0,0,1,0,0); strokeCtx.globalCompositeOperation = 'destination-in';
+    strokeCtx.drawImage(maskCanvas, x, y, w, h, x, y, w, h); strokeCtx.restore();
   }
 
   initialize();

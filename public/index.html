@@ -30,6 +30,7 @@
       <div class="canvas-frame" id="canvasFrame">
         <canvas id="backgroundCanvas" aria-hidden="true"></canvas>
         <canvas id="drawingCanvas" aria-label="Drawing canvas"></canvas>
+        <canvas id="strokeCanvas" aria-hidden="true"></canvas>
         <canvas id="lineCanvas" aria-hidden="true"></canvas>
         <div id="emptyHint" class="empty-hint" aria-hidden="true">
           <span class="hint-hand">☝️</span>
@@ -156,14 +157,17 @@
       <label class="danger-button backup-button" for="importBackupInput"><span>📥</span><strong>Open a backup</strong></label>
       <input id="importBackupInput" type="file" accept=".json,application/json" hidden />
       <button id="deleteAllButton" class="danger-button" type="button"><span>🗑️</span><strong>Delete all pictures</strong></button>
-      <div class="privacy-card"><span>🛡️</span><p>Pictures stay on this device. No account, ads, chat, or uploads.</p></div>
+      <div class="privacy-card"><span>🛡️</span><p>Pictures stay on this device. No account, ads, chat, or uploads. Extra coloring pages stream from Openclipart.org (public domain art), which sees a normal web request when a page loads.</p></div>
     </div>
   </section>
 
   <section id="pagesPanel" class="screen-panel pages-panel" aria-label="Coloring pages" aria-hidden="true">
     <header class="screen-header"><button class="screen-back" data-close-panel="pagesPanel" aria-label="Back">‹</button><div class="pages-hello"><img src="icons/mascot.png" alt="" width="54" height="48"><span id="pagesHello">What shall we color?</span></div><span class="screen-header-spacer"></span></header>
     <div class="pages-body">
+      <button id="surpriseButton" class="surprise-button" type="button"><span aria-hidden="true">🎲</span> Surprise me!</button>
+      <label class="page-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="pageSearch" type="search" placeholder="Find a page" autocomplete="off" aria-label="Find a page"></label>
       <div id="pageCats" class="page-cats" role="group" aria-label="Page types"></div>
+      <p id="pageCount" class="page-count"></p>
       <div id="pageGrid" class="page-grid"></div>
     </div>
   </section>
@@ -172,6 +176,7 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="pages.js" defer></script>
+  <script src="library.js" defer></script>
   <script src="app.js" defer></script>
 </body>
 </html>
