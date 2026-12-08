@@ -889,10 +889,13 @@
   // closed area) makes tap-to-fill exact, and keeps brush strokes inside the area
   // they started in.
   const LIBRARY = (Array.isArray(window.IRO_LIBRARY) ? window.IRO_LIBRARY : []).map(([oc, title, cat, level, ar, svg]) => ({ id: 'oc' + oc, oc, title, cat, level, ar, svg: !!svg, remote: true }));
-  const PAGES = [...(Array.isArray(window.IRO_PAGES) ? window.IRO_PAGES : []), ...LIBRARY];
+  // Iro's first hand-drawn pages are kept only so saved pictures still open; the picker shows the library.
+  const CAT_ORDER = ['animals','ocean','dinosaurs','space','vehicles','food','nature','fantasy','seasonal','letters','patterns','everyday'];
+  LIBRARY.sort((a, b) => a.level - b.level || CAT_ORDER.indexOf(a.cat) - CAT_ORDER.indexOf(b.cat));
+  const PAGES = [...(Array.isArray(window.IRO_PAGES) ? window.IRO_PAGES : []).map(p => ({ ...p, hidden: true })), ...LIBRARY];
   const OC = 'https://openclipart.org';
-  const remoteArt = p => p.svg ? `${OC}/download/${p.oc}` : `${OC}/image/800px/${p.oc}`;
-  const remoteThumb = p => `${OC}/image/200px/${p.oc}`;
+  const remoteArt = p => `./oc/art/${p.oc}`;   // streamed through Iro's own Worker
+  const remoteThumb = p => `./oc/thumb/${p.oc}`;
   let pageQuery = '';
   // Picture buttons so kids who can't read yet can still find things.
   const PAGE_CATS = [['all','🌈','All'],['little','🧸','Little ones'],['animals','🐶','Animals'],['ocean','🐠','Ocean'],['dinosaurs','🦕','Dinos'],['space','🚀','Space'],['vehicles','🚗','Things that go'],['nature','🌸','Nature'],['fantasy','👑','Magic'],['food','🍦','Food'],['seasonal','🎁','Holidays'],['letters','🔤','ABC 123'],['patterns','🔷','Patterns'],['everyday','🏠','Everyday']];
@@ -945,7 +948,6 @@
         buildRegions(); resolve();
       };
       img.onerror = () => { if (job === lineJob) { setPage(null); cheer('That page needs the internet the first time.'); } resolve(); };
-      if (page.remote) img.crossOrigin = 'anonymous';
       img.src = page.remote ? remoteArt(page) : pageUrl(page, false);
     });
   }
@@ -1065,15 +1067,14 @@
 
   const escapeText = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function renderPages() {
-    document.getElementById('pageCats').innerHTML = PAGE_CATS.filter(([id]) => id === 'all' || id === 'little' || PAGES.some(p => p.cat === id))
+    document.getElementById('pageCats').innerHTML = PAGE_CATS.filter(([id]) => id === 'all' || id === 'little' || PAGES.some(p => !p.hidden && p.cat === id))
       .map(([id, icon, name]) => `<button type="button" class="page-cat" data-cat="${id}" aria-pressed="${id === pageCat}" aria-label="${name}"><span aria-hidden="true">${icon}</span><small>${name}</small></button>`).join('');
     const q = pageQuery.trim().toLowerCase();
     const inCat = p => pageCat === 'all' || (pageCat === 'little' ? p.level === 1 : p.cat === pageCat);
-    const list = PAGES.filter(p => inCat(p) && (!q || p.title.toLowerCase().includes(q) || p.cat.includes(q)));
-    if (pageCat === 'little') list.sort((a, b) => (a.remote ? 1 : 0) - (b.remote ? 1 : 0));
+    const list = PAGES.filter(p => !p.hidden && inCat(p) && (!q || p.title.toLowerCase().includes(q) || p.cat.includes(q)));
     const blank = pageCat === 'all' && !q ? `<button type="button" class="page-card page-blank" data-page=""><span class="page-thumb"><span>+</span></span><b>Blank page</b><small>Draw anything</small></button>` : '';
     document.getElementById('pageCount').textContent = list.length ? `${list.length} pages` : 'No pages match';
-    document.getElementById('pageGrid').innerHTML = blank + list.map(p => `<button type="button" class="page-card" data-page="${p.id}"><span class="page-thumb"><img src="${p.remote ? remoteThumb(p) : pageUrl(p, true)}" alt="" loading="lazy" decoding="async" ${p.remote ? 'crossorigin="anonymous" ' : ''}width="200" height="200"></span><b>${escapeText(p.title)}</b><small class="level-${p.level}" aria-label="${['Easy','Medium','Detailed'][p.level - 1]}">${'●'.repeat(p.level)}${'○'.repeat(3 - p.level)}</small></button>`).join('');
+    document.getElementById('pageGrid').innerHTML = blank + list.map(p => `<button type="button" class="page-card" data-page="${p.id}"><span class="page-thumb"><img src="${p.remote ? remoteThumb(p) : pageUrl(p, true)}" alt="" loading="lazy" decoding="async" width="200" height="200"></span><b>${escapeText(p.title)}</b><small class="level-${p.level}" aria-label="${['Easy','Medium','Detailed'][p.level - 1]}">${'●'.repeat(p.level)}${'○'.repeat(3 - p.level)}</small></button>`).join('');
   }
   function openPages(greeting) {
     document.getElementById('pagesHello').textContent = greeting || 'What shall we color?';
@@ -1090,7 +1091,7 @@
   function bindPages() {
     document.getElementById('pagesButton')?.addEventListener('click', () => openPages());
     document.getElementById('surpriseButton').addEventListener('click', () => {
-      const pool = PAGES.filter(p => pageCat === 'all' || (pageCat === 'little' ? p.level === 1 : p.cat === pageCat));
+      const pool = PAGES.filter(p => !p.hidden).filter(p => pageCat === 'all' || (pageCat === 'little' ? p.level === 1 : p.cat === pageCat));
       const pick = pool[Math.floor(Math.random() * pool.length)]; if (pick) openPage(pick.id);
     });
     document.getElementById('pageSearch').addEventListener('input', e => { pageQuery = e.target.value; renderPages(); });

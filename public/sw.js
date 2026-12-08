@@ -1,4 +1,4 @@
-const CACHE = 'iro-v5-3';
+const CACHE = 'iro-v5-5';
 const LIBRARY_CACHE = 'iro-library-v1'; // streamed pages a kid has opened, kept for offline
 const ASSETS = [
   './',
@@ -28,10 +28,10 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
-  if (new URL(event.request.url).hostname === 'openclipart.org') {
+  if (new URL(event.request.url).pathname.includes('/oc/')) {
     // Pages and thumbnails from Openclipart: use the saved copy if there is one, otherwise stream and keep it.
     event.respondWith(caches.open(LIBRARY_CACHE).then(cache => cache.match(event.request).then(hit => hit || fetch(event.request).then(response => {
-      if (response.ok && response.type === 'cors') cache.put(event.request, response.clone());
+      if (response.ok) cache.put(event.request, response.clone());
       return response;
     }))));
     return;

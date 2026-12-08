@@ -309,7 +309,7 @@ body { background: #fff; color: var(--ink); }
 .surprise-button span { font-size: 28px; }
 .surprise-button:active { transform: scale(.97); }
 .page-search { min-height: 44px; }
-.page-card small { letter-spacing: 2px; }
+.page-card small[class^="level-"] { letter-spacing: 2px; }
 .page-card b { font-size: 17px; }
 .page-thumb { border-radius: 18px; }
 
@@ -324,3 +324,4 @@ body { background: #fff; color: var(--ink); }
 .stamp-choice.is-selected { background: #fff; box-shadow: inset 0 0 0 3px var(--accent); transform: none; }
 .stamp-tabs { margin: 0 -14px 12px; padding: 2px 14px 12px; border-bottom: 1px solid var(--line); }
 .stamp-tab { width: 50px; height: 50px; border-radius: 999px; font-size: 26px; }
+.page-thumb img { width: 88%; height: 88%; object-fit: contain; }
