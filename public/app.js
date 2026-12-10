@@ -119,7 +119,7 @@
     deleteAllArmedUntil: 0, pendingDelete: new Map()
   };
 
-  const KEYS = { current: 'iro-current-id', prefs: 'iro-prefs', migrated: 'iro-storage-migrated-v1' };
+  const KEYS = { current: 'iro-current-id', prefs: 'iro-prefs', migrated: 'iro-storage-migrated-v1', stickers: 'iro-stickers' };
   const lineCanvas = document.getElementById('lineCanvas');
   const lineCtx = lineCanvas.getContext('2d', { willReadFrequently: true });
   const strokeCanvas = document.getElementById('strokeCanvas');
@@ -202,7 +202,7 @@
     await saveCurrentArtwork(false);
     const artworks = await getArtworks();
     let prefs = {}; try { prefs = JSON.parse(localStorage.getItem(KEYS.prefs) || '{}'); } catch (_) {}
-    const backup = { app: 'iro', format: 1, exportedAt: new Date().toISOString(), prefs, artworks };
+    const backup = { app: 'iro', format: 1, exportedAt: new Date().toISOString(), prefs, artworks, stickers: getStickers() };
     const blob = new Blob([JSON.stringify(backup)], { type: 'application/json' });
     const name = `iro-backup-${new Date().toISOString().slice(0,10)}.json`;
     const file = new File([blob], name, { type: 'application/json' });
@@ -229,7 +229,16 @@
         added++;
       }
       if (data?.prefs && typeof data.prefs === 'object' && localStorage.getItem(KEYS.prefs) === null) localStorage.setItem(KEYS.prefs, JSON.stringify(data.prefs));
+      if (Array.isArray(data?.stickers)) {
+        const merged = getStickers();
+        const have = new Set(merged.map(s => s.id));
+        for (const s of data.stickers) {
+          if (s && typeof s.id === 'string' && s.id && !have.has(s.id)) { merged.push({ id: s.id, earnedAt: Number(s.earnedAt) || Date.now() }); have.add(s.id); }
+        }
+        saveStickers(merged);
+      }
       await renderParentPanel(); await renderGallery();
+      if (document.getElementById('stickerPanel')?.classList.contains('is-open')) renderStickerBook();
       showToast(added ? `📥 ${added} 🖼️` : '📥 ✓'); playSound('magic'); haptic(18);
     } catch (_) { showToast('📥 ✕'); }
   }
@@ -244,6 +253,7 @@
     document.getElementById('confirmClearButton').addEventListener('click', clearCanvas);
     document.getElementById('saveButton').addEventListener('click', savePicture);
     document.getElementById('galleryButton').addEventListener('click', openGallery);
+    document.getElementById('stickerBookButton')?.addEventListener('click', openStickerBook);
     document.getElementById('replayButton').addEventListener('click', replayDrawing);
     document.getElementById('stopReplayButton').addEventListener('click', stopReplay);
     undoButton.addEventListener('click', undo);
@@ -1095,7 +1105,49 @@
       total += r.count; if (painted) done += r.count;
       if (r.count >= all * 0.02) { big++; if (painted) bigDone++; }
     }
-    if (total && done / total >= 0.88 && bigDone >= Math.min(3, big) && bigDone / big >= 0.8) { state.completedShown = true; cheer('You did it!'); celebrate(22); playSound('magic'); haptic([20, 40, 20]); }
+    if (total && done / total >= 0.88 && bigDone >= Math.min(3, big) && bigDone / big >= 0.8) { state.completedShown = true; earnSticker(); cheer('You did it!'); celebrate(22); playSound('magic'); haptic([20, 40, 20]); }
+  }
+
+  // ---- Sticker book ------------------
+  // One star-badged sticker per finished coloring page, kept on this device.
+  function loadStickers() {
+    try { const list = JSON.parse(localStorage.getItem(KEYS.stickers) || '[]'); return Array.isArray(list) ? list : []; } catch (_) { return []; }
+  }
+  function getStickers() {
+    return loadStickers().filter(s => s && typeof s.id === 'string' && s.id);
+  }
+  function saveStickers(list) {
+    try { localStorage.setItem(KEYS.stickers, JSON.stringify(list)); } catch (_) {}
+  }
+  function earnSticker() {
+    const id = state.pageId;
+    if (!id) return;
+    const stickers = getStickers();
+    if (stickers.some(s => s.id === id)) return;
+    stickers.push({ id, earnedAt: Date.now() });
+    saveStickers(stickers);
+    showToast('⭐');
+  }
+  async function openStickerBook() {
+    await saveCurrentArtwork(false);
+    renderStickerBook();
+    openPanel('stickerPanel');
+    playSound('tap'); haptic(10);
+  }
+  function renderStickerBook() {
+    const stickers = getStickers().sort((a, b) => (b.earnedAt || 0) - (a.earnedAt || 0));
+    const all = [...PAGES_MINE, ...PAGES].filter(p => !p.hidden);
+    const byId = new Map(all.map(p => [p.id, p]));
+    const earnedIds = new Set(stickers.map(s => s.id).filter(id => byId.has(id)));
+    document.getElementById('stickerCount').textContent = all.length ? `${earnedIds.size} of ${all.length} pages` : `${stickers.length} stickers`;
+    const tiles = stickers.map(s => {
+      const page = byId.get(s.id);
+      if (!page) return `<div class="sticker-card is-missing" title="Sticker"><span aria-hidden="true">⭐</span></div>`;
+      const img = page.mine ? page.src : page.remote ? remoteThumb(page) : pageUrl(page, true);
+      return `<div class="sticker-card" title="${escapeText(page.title)}"><img src="${img}" alt="" loading="lazy" decoding="async" width="200" height="200"><span class="sticker-star" aria-hidden="true">⭐</span></div>`;
+    });
+    const empty = stickers.length ? '' : '<p class="sticker-empty">Finish a coloring page to earn your first sticker! ⭐</p>';
+    document.getElementById('stickerGrid').innerHTML = tiles.join('') + empty;
   }
 
   function cheer(text) {
