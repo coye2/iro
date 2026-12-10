@@ -1,6 +1,10 @@
 (() => {
   'use strict';
 
+  // iPhones silence Web Audio unless the session is 'playback' (the ring/silent
+  // switch would mute it otherwise). Set the moment the page loads.
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_) {}
+
   const canvas = document.getElementById('drawingCanvas');
   const ctx = canvas.getContext('2d', { alpha: true, desynchronized: true, willReadFrequently: true });
   const backgroundCanvas = document.getElementById('backgroundCanvas');
@@ -306,6 +310,7 @@
     window.addEventListener('pageshow', scheduleResize);
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') saveCurrentArtwork(false);
+      else getAudio(); // iOS suspends the context after a call or app switch; wake it on return
     });
   }
 
@@ -914,7 +919,11 @@
   function showToast(content){toast.textContent=content;toast.classList.add('is-visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('is-visible'),900);}
   function celebrate(count=18){celebrationLayer.innerHTML='';const pieces=['✨','⭐','💖','🌈','🎉'];for(let i=0;i<count;i++){const piece=document.createElement('span');piece.className='celebration-piece';piece.textContent=pieces[i%pieces.length];piece.style.left=`${5+Math.random()*90}%`;piece.style.setProperty('--drift',`${-70+Math.random()*140}px`);piece.style.setProperty('--spin',`${-180+Math.random()*720}deg`);piece.style.animationDelay=`${Math.random()*.28}s`;celebrationLayer.appendChild(piece);}setTimeout(()=>celebrationLayer.innerHTML='',1800);}
 
-  function ensureAudio(){if(!state.settings.sound)return null;try{if(!state.audioContext)state.audioContext=new(window.AudioContext||window.webkitAudioContext)();if(state.audioContext.state==='suspended')state.audioContext.resume();return state.audioContext;}catch(_){return null;}}
+  // The one audio context for everything (sounds, voice clips, the unlock). iOS
+  // uses 'suspended' after launch and 'interrupted' after a call or app switch;
+  // resume whenever it is not running so sound always returns.
+  function getAudio(){try{if(!state.audioContext)state.audioContext=new(window.AudioContext||window.webkitAudioContext)();const s=state.audioContext.state;if(s!=='running'&&s!=='closed')state.audioContext.resume();return state.audioContext;}catch(_){return null;}}
+  function ensureAudio(){if(!state.settings.sound)return null;return getAudio();}
   function playSound(kind='tap'){if(!state.settings.sound)return;const audio=ensureAudio();if(!audio)return;const now=audio.currentTime,osc=audio.createOscillator(),gain=audio.createGain();const map={tap:[420,.035],magic:[660,.12],pop:[520,.06],save:[780,.16],clear:[220,.09]};const [frequency,duration]=map[kind]||map.tap;osc.type=kind==='magic'?'sine':'triangle';osc.frequency.setValueAtTime(frequency,now);if(kind==='magic')osc.frequency.exponentialRampToValueAtTime(frequency*1.6,now+duration);gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.08,now+.01);gain.gain.exponentialRampToValueAtTime(.0001,now+duration);osc.connect(gain);gain.connect(audio.destination);osc.start(now);osc.stop(now+duration+.02);}
   function haptic(pattern=10){if(!state.settings.haptics)return;try{navigator.vibrate?.(pattern);}catch(_){}}
 
@@ -1430,7 +1439,7 @@
   const VOICE = window.IRO_VOICE || null, clipCache = new Map();
   let sayToken = 0, sayNodes = [], talkTimer = 0;
   const clipKey = t => String(t).toLowerCase().replace(/[’‘]/g, "'").replace(/[^a-z0-9' ]+/g, ' ').trim().replace(/\s+/g, ' ');
-  function voiceCtx() { try { if (!state.audioContext) state.audioContext = new (window.AudioContext || window.webkitAudioContext)(); if (state.audioContext.state === 'suspended') state.audioContext.resume(); return state.audioContext; } catch (_) { return null; } }
+  function voiceCtx() { return getAudio(); }
   function loadClip(id) {
     if (!clipCache.has(id)) clipCache.set(id, fetch(VOICE.base + id + '.mp3').then(r => { if (!r.ok) throw new Error('clip'); return r.arrayBuffer(); })
       .then(b => new Promise((ok, no) => voiceCtx().decodeAudioData(b, ok, no))).catch(e => { clipCache.delete(id); throw e; }));
@@ -1461,7 +1470,30 @@
         speechSynthesis.speak(u); });
     } catch (_) {}
   }
-  window.addEventListener('pointerdown', () => { if (VOICE && state.settings.talk) voiceCtx(); }, { passive: true }); // iPhones only allow audio after a tap
+  // iPhones only unlock audio inside touchend or click, never pointerdown, and
+  // they mute speechSynthesis until it gets a real utterance. On the first real
+  // input, wake the context with one silent sample, speak an empty utterance to
+  // unlock device speech too, and take the listeners off once it is running.
+  let audioUnlocked = false;
+  function disarmAudioUnlock() {
+    if (audioUnlocked) return;
+    audioUnlocked = true;
+    window.removeEventListener('touchend', unlockAudio, true);
+    window.removeEventListener('click', unlockAudio, true);
+    window.removeEventListener('keydown', unlockAudio, true);
+  }
+  function unlockAudio() {
+    if (audioUnlocked) return;
+    const ctx = getAudio();
+    if (!ctx) return;
+    try { const sample = ctx.createBuffer(1, 1, 22050); const src = ctx.createBufferSource(); src.buffer = sample; src.connect(ctx.destination); src.start(0); } catch (_) {}
+    try { if ('speechSynthesis' in window) speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch (_) {}
+    if (ctx.state === 'running') disarmAudioUnlock();
+    else ctx.resume().then(() => { if (state.audioContext?.state === 'running') disarmAudioUnlock(); }).catch(() => {});
+  }
+  window.addEventListener('touchend', unlockAudio, { capture: true, passive: true });
+  window.addEventListener('click', unlockAudio, { capture: true, passive: true });
+  window.addEventListener('keydown', unlockAudio, { capture: true, passive: true });
   function spellParts(word) { const w = word.replace(/[^a-z]/gi, ''); return w.length && w.length <= 8 ? [...w.toUpperCase()].map(l => l + '.') : []; }
 
   // Word card: big letter tiles that light up one by one, with a replay button.
