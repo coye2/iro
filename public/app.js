@@ -8,7 +8,9 @@
   const canvas = document.getElementById('drawingCanvas');
   const ctx = canvas.getContext('2d', { alpha: true, desynchronized: true, willReadFrequently: true });
   const backgroundCanvas = document.getElementById('backgroundCanvas');
-  const backgroundCtx = backgroundCanvas.getContext('2d', { alpha: false });
+  // alpha: true so a canvas the phone wiped (app in the background, low memory) shows the frame's white,
+  // not black, until it is painted again.
+  const backgroundCtx = backgroundCanvas.getContext('2d', { alpha: true });
   const frame = document.getElementById('canvasFrame');
   const emptyHint = document.getElementById('emptyHint');
   const swatchesEl = document.getElementById('swatches');
@@ -310,7 +312,7 @@
     window.addEventListener('pageshow', scheduleResize);
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') saveCurrentArtwork(false);
-      else getAudio(); // iOS suspends the context after a call or app switch; wake it on return
+      else { getAudio(); renderBackground(); } // iOS suspends audio and can wipe canvases while away: wake and repaint
     });
   }
 
@@ -891,7 +893,7 @@
 
   function toggleSetting(name){state.settings[name]=!state.settings[name];updateSettingsUI();savePreferences();if(name==='sound'&&state.settings.sound)playSound('magic');if(name==='haptics'&&state.settings.haptics)haptic(20);}
   function updateSettingsUI(){document.getElementById('buddyToggle')?.setAttribute('aria-pressed',String(state.settings.buddy!==false));document.getElementById('buddy')?.toggleAttribute('hidden',state.settings.buddy===false);document.getElementById('talkToggle')?.setAttribute('aria-pressed',String(state.settings.talk));soundToggle.setAttribute('aria-pressed',String(state.settings.sound));hapticsToggle.setAttribute('aria-pressed',String(state.settings.haptics));}
-  function loadPreferences(){try{const saved=JSON.parse(localStorage.getItem(KEYS.prefs)||'{}');if(typeof saved.talk==='boolean')state.settings.talk=saved.talk;if(typeof saved.buddy==='boolean')state.settings.buddy=saved.buddy;if(saved.backgroundId)state.backgroundId=saved.backgroundId;if(saved.symmetry)state.symmetry=saved.symmetry;if(typeof saved.sound==='boolean')state.settings.sound=saved.sound;if(typeof saved.haptics==='boolean')state.settings.haptics=saved.haptics;}catch(_){}}
+  function loadPreferences(){try{const saved=JSON.parse(localStorage.getItem(KEYS.prefs)||'{}');if(typeof saved.talk==='boolean')state.settings.talk=saved.talk;if(typeof saved.buddy==='boolean')state.settings.buddy=saved.buddy;if(saved.symmetry)state.symmetry=saved.symmetry;if(typeof saved.sound==='boolean')state.settings.sound=saved.sound;if(typeof saved.haptics==='boolean')state.settings.haptics=saved.haptics;}catch(_){}}
   function savePreferences(){try{localStorage.setItem(KEYS.prefs,JSON.stringify({backgroundId:state.backgroundId,symmetry:state.symmetry,sound:state.settings.sound,haptics:state.settings.haptics,talk:state.settings.talk,buddy:state.settings.buddy!==false}));}catch(_){}}
 
   function openDatabase(){return new Promise((resolve,reject)=>{const request=indexedDB.open('scribble-spark-v4',1);request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains('artworks')){const store=db.createObjectStore('artworks',{keyPath:'id'});store.createIndex('updatedAt','updatedAt');}};request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});}
@@ -1445,13 +1447,46 @@
       .then(b => new Promise((ok, no) => voiceCtx().decodeAudioData(b, ok, no))).catch(e => { clipCache.delete(id); throw e; }));
     return clipCache.get(id);
   }
-  function stopSpeech() { sayToken++; sayNodes.forEach(n => { try { n.stop(); } catch (_) {} }); sayNodes = []; try { speechSynthesis.cancel(); } catch (_) {} }
+  let pendingSay = null;
+  const voiceEl = VOICE && typeof Audio === 'function' ? new Audio() : null;
+  if (voiceEl) { voiceEl.preload = 'auto'; voiceEl.setAttribute('playsinline', ''); }
+  function playClipChain(ids, list, token) {
+    let i = 0;
+    const next = () => {
+      if (token !== sayToken) return;
+      if (i >= ids.length) { buddyTalking(false); return; }
+      const gap = i ? (clipKey(list[i - 1]).length <= 2 ? 100 : 220) : 0;
+      const id = ids[i++];
+      const run = () => {
+        if (token !== sayToken) return;
+        voiceEl.onended = next;
+        voiceEl.onerror = () => { if (token === sayToken) { voiceEl.onended = null; speakDevice(list.slice(i - 1)); } };
+        voiceEl.muted = false; voiceEl.src = VOICE.base + id + '.mp3';
+        const p = voiceEl.play();
+        if (p && p.catch) p.catch(e => {
+          if (token !== sayToken) return;
+          voiceEl.onended = null;
+          // Before the first tap the phone allows no sound at all: say it on that tap instead of the device voice.
+          if (e && e.name === 'NotAllowedError') { pendingSay = { list: list.slice(i - 1), at: Date.now() }; buddyTalking(false); }
+          else speakDevice(list.slice(i - 1));
+        });
+      };
+      // The first clip starts inside the tap itself: iPhones block sound that starts even a moment later.
+      if (gap) setTimeout(run, gap); else run();
+    };
+    buddyTalking(true); next();
+  }
+  function stopSpeech() { sayToken++; if (voiceEl) { voiceEl.onended = null; voiceEl.onerror = null; try { voiceEl.pause(); } catch (_) {} } sayNodes.forEach(n => { try { n.stop(); } catch (_) {} }); sayNodes = []; try { speechSynthesis.cancel(); } catch (_) {} }
   function say(parts) {
     if (!state.settings.talk) return;
     const list = (Array.isArray(parts) ? parts : [parts]).filter(Boolean);
     stopSpeech(); const token = sayToken;
     const ids = VOICE ? list.map(t => VOICE.clips[clipKey(t)]) : [];
-    const ctx = ids.length && ids.every(Boolean) ? voiceCtx() : null;
+    if (!ids.length || !ids.every(Boolean)) { speakDevice(list); return; }
+    // iPhones mute Web Audio when the ring/silent switch is on (most parents' phones), but not an <audio> element:
+    // play Iro's clips one after another through one element that the first tap unlocked.
+    if (voiceEl) { playClipChain(ids, list, token); return; }
+    const ctx = voiceCtx();
     if (!ctx) { speakDevice(list); return; }
     Promise.all(ids.map(loadClip)).then(bufs => {
       if (token !== sayToken) return;
@@ -1488,6 +1523,11 @@
     if (!ctx) return;
     try { const sample = ctx.createBuffer(1, 1, 22050); const src = ctx.createBufferSource(); src.buffer = sample; src.connect(ctx.destination); src.start(0); } catch (_) {}
     try { if ('speechSynthesis' in window) speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch (_) {}
+    if (pendingSay && Date.now() - pendingSay.at < 15000) { const later = pendingSay.list; pendingSay = null; say(later); return; }
+    pendingSay = null;
+    try { // unlock Iro's voice element in this tap (a muted play is allowed and counts), unless Iro is already talking
+      if (voiceEl && voiceEl.paused && !voiceEl.src && VOICE.clips.a) { voiceEl.muted = true; voiceEl.src = VOICE.base + VOICE.clips.a + '.mp3'; const p = voiceEl.play(); if (p && p.then) p.then(() => { if (voiceEl.muted) { voiceEl.pause(); voiceEl.muted = false; } }).catch(() => { voiceEl.muted = false; }); }
+    } catch (_) {}
     if (ctx.state === 'running') disarmAudioUnlock();
     else ctx.resume().then(() => { if (state.audioContext?.state === 'running') disarmAudioUnlock(); }).catch(() => {});
   }
@@ -1506,7 +1546,7 @@
     card.querySelector('.wc-line').textContent = line || '';
     lastSay = speak || null;
     card.hidden = false; card.classList.remove('is-visible'); void card.offsetWidth; card.classList.add('is-visible');
-    clearTimeout(wordTimer); wordTimer = setTimeout(() => { card.classList.remove('is-visible'); setTimeout(() => { card.hidden = true; }, 300); }, 6000);
+    clearTimeout(wordTimer); wordTimer = setTimeout(() => { card.classList.remove('is-visible'); setTimeout(() => { card.hidden = true; }, 300); }, 3500);
   }
 
   // Color names for any color in the palettes.

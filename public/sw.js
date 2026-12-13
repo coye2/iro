@@ -1,4 +1,4 @@
-const CACHE = 'iro-v5-14';
+const CACHE = 'iro-v5-15';
 const VOICE_CACHE = 'iro-voice-v1'; // Iro's recorded voice clips, kept once heard
 const LIBRARY_CACHE = 'iro-library-v1'; // streamed pages a kid has opened, kept for offline
 const ASSETS = [
@@ -33,10 +33,13 @@ self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.hostname === 'cdn.jsdelivr.net' && url.pathname.includes('/voice/')) {
-    event.respondWith(caches.open(VOICE_CACHE).then(cache => cache.match(event.request).then(hit => hit || fetch(event.request).then(response => {
-      if (response.ok) cache.put(event.request, response.clone());
+    // Iro's voice plays through an <audio> element, and iPhones ask for audio in byte ranges and refuse a whole file
+    // in reply: keep whole clips in the cache and answer each range from them.
+    const whole = caches.open(VOICE_CACHE).then(cache => cache.match(url.href).then(hit => hit || fetch(url.href, { mode: 'cors' }).then(response => {
+      if (response.ok && response.status === 200) cache.put(url.href, response.clone());
       return response;
-    }))));
+    })));
+    event.respondWith(whole.then(response => rangeOf(response, event.request.headers.get('range'))).catch(() => fetch(event.request)));
     return;
   }
   if (url.pathname.includes('/oc/')) {
@@ -55,3 +58,16 @@ self.addEventListener('fetch', event => {
     }).catch(() => caches.match(event.request).then(cached => cached || caches.match('./index.html')))
   );
 });
+
+async function rangeOf(response, range) {
+  const m = /^bytes=(\d*)-(\d*)$/.exec(range || '');
+  if (!m || !response.ok || response.status !== 200) return response;
+  const body = await response.arrayBuffer(), size = body.byteLength;
+  let start = m[1] === '' ? Math.max(0, size - Number(m[2])) : Number(m[1]);
+  let end = m[1] !== '' && m[2] !== '' ? Math.min(Number(m[2]), size - 1) : size - 1;
+  if (start >= size || start > end) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } });
+  return new Response(body.slice(start, end + 1), { status: 206, headers: {
+    'Content-Type': response.headers.get('Content-Type') || 'audio/mpeg',
+    'Content-Range': `bytes ${start}-${end}/${size}`, 'Content-Length': String(end - start + 1), 'Accept-Ranges': 'bytes'
+  } });
+}

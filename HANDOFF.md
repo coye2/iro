@@ -84,6 +84,13 @@ An interactive mascot in the bottom-left corner of the canvas (`#buddy`, about 6
 - Voice: pitch 1.65, rate .92, prefers any voice named Junior/Child/Kid, else Samantha/Ava. A truly childlike voice would need recorded audio (not done).
 - Grown-ups toggle (mascot icon), saved as `buddy` in prefs.
 
+## 3e. Iro 5.7 (Dec 12): white canvas, voice on iPhone, small word card
+- **Canvas always starts white.** `backgroundCanvas` now uses `alpha: true` (an `alpha: false` canvas is black until painted, and iPhones wipe canvases when the app is in the background or low on memory). The repaint now happens on return (`visibilitychange`). `loadPreferences` no longer restores `backgroundId`, so new pictures are always paper. A saved artwork keeps its own background.
+- **Iro's voice plays through one `<audio>` element** (`voiceEl`, `playClipChain`), not Web Audio: iPhones mute Web Audio when the ring/silent switch is on. The first clip starts synchronously inside the tap. A `NotAllowedError` (no tap yet, e.g. the hello at launch) is kept in `pendingSay` and spoken on the first tap (within 15 s), not sent to the device voice. `unlockAudio` also does a muted play to unlock the element. Sound effects stay on Web Audio.
+- **Service worker answers Range requests for voice clips** (`rangeOf` in sw.js): `<audio>` on iPhone asks for byte ranges and refuses a whole file in reply. Whole clips are cached by URL.
+- **Word card** is a small pill at the bottom of the picture (18 px letters, no extra line), shown 3.5 s.
+- Tested (WebKit, iPhone UA, `/tmp/iro-test.mjs` style): a saved `backgroundId: night` still starts white; the brush draws; bucket fills the "A" of "A is for Apple"; taps on the surrounding paper intentionally don't fill (hint toast); clips play with user activation; the launch hello replays on the first tap. **Not yet checked on a real iPhone: ask the owner.**
+
 ## 4. Coloring page streaming (important)
 
 Pages are not stored in Iro. The Worker route `/oc/(thumb|art)/<id>` fetches from Openclipart (`/image/200px/<id>` for thumbs, `/download/<id>` for SVG art, `/image/800px/<id>` if the SVG is huge), then caches at Cloudflare's edge for 30 days. Only IDs in `library.js` are allowed (it's not an open proxy).

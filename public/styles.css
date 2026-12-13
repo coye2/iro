@@ -439,3 +439,15 @@ html, body { overflow-x: hidden; }
 .sticker-empty { grid-column: 1 / -1; margin: 8px 0; padding: 30px 16px; text-align: center; font-size: 17px; color: var(--ink-2); }
 @media (min-width: 600px) { .sticker-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (min-width: 900px) { .sticker-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+
+/* Word card: a small pill at the bottom of the picture, not a big banner over the top (2026-12-12). */
+.word-card { top: auto; bottom: 12px; left: 50%; right: auto; width: max-content; max-width: calc(100% - 24px); transform: translate(-50%, 8px); gap: 8px; padding: 6px 6px 6px 12px; border-radius: 999px; box-shadow: 0 6px 18px rgba(35,29,58,.14); }
+.word-card.is-visible { transform: translate(-50%, 0); }
+.wc-emoji { font-size: 24px; }
+.wc-chip { width: 24px; height: 24px; }
+.wc-word { flex-wrap: nowrap; gap: 3px; }
+.wc-word b { min-width: 22px; height: 28px; padding: 0 3px; border-radius: 7px; font-size: 18px; }
+.wc-gap { width: 6px; }
+.wc-line { display: none; }
+.wc-say { width: 36px; height: 36px; }
+.wc-say svg { width: 20px; height: 20px; }
