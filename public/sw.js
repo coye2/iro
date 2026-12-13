@@ -1,4 +1,4 @@
-const CACHE = 'iro-v6-0';
+const CACHE = 'iro-v6-6';
 const VOICE_CACHE = 'iro-voice-v2'; // Iro's recorded voice clips, kept once heard
 const LIBRARY_CACHE = 'iro-library-v1'; // streamed pages a kid has opened, kept for offline
 const ASSETS = [
