@@ -284,6 +284,7 @@
     document.querySelectorAll('.sheet-back').forEach(button => button.addEventListener('click', closeSheets));
     document.querySelectorAll('[data-close-panel]').forEach(button => button.addEventListener('click', () => closePanel(button.dataset.closePanel)));
     document.getElementById('parentButton').addEventListener('click', () => openSheet('parentGateSheet'));
+    document.querySelectorAll('.open-grownups').forEach(b => b.addEventListener('click', () => openSheet('parentGateSheet')));
     soundToggle.addEventListener('click', () => toggleSetting('sound'));
     hapticsToggle.addEventListener('click', () => toggleSetting('haptics'));
     document.getElementById('deleteAllButton').addEventListener('click', deleteAllArtworks);
@@ -308,6 +309,9 @@
     canvas.addEventListener('pointercancel', onPointerUp);
     canvas.addEventListener('pointerleave', hideBrushBubble);
     canvas.addEventListener('contextmenu', event => event.preventDefault());
+    // App, not web page: long-press on any picture, icon or sticker never opens "Save image / Open in new tab".
+    document.addEventListener('contextmenu', e => { if (!e.target.closest('input, textarea, [contenteditable]')) e.preventDefault(); });
+    document.addEventListener('dragstart', e => { if (e.target.closest('img, a, svg')) e.preventDefault(); });
 
     document.addEventListener('keydown', event => {
       if (event.key === 'Escape') {
@@ -1004,7 +1008,7 @@
   const remoteThumb = p => p.hosted ? `${LIB2.base}t/oc${p.oc}.png` : `./oc/thumb/${p.oc}`;
   let pageQuery = '';
   // Picture buttons so kids who can't read yet can still find things.
-  const PAGE_CATS = [['all','🌈','All'],['new','✨','New'],['learn','🎓','Learn'],['little','🧸','Little ones'],['animals','🐶','Animals'],['ocean','🐠','Ocean'],['dinosaurs','🦕','Dinos'],['space','🚀','Space'],['vehicles','🚗','Things that go'],['nature','🌸','Nature'],['fantasy','👑','Magic'],['food','🍦','Food'],['seasonal','🎁','Holidays'],['letters','🔤','ABC 123'],['patterns','🔷','Patterns'],['everyday','🏠','Everyday'],['mine','📷','My pages']];
+  const PAGE_CATS = [['all','🌈','All'],['mine','💾','Saved'],['new','✨','New'],['learn','🎓','Learn'],['little','🧸','Little ones'],['animals','🐶','Animals'],['ocean','🐠','Ocean'],['dinosaurs','🦕','Dinos'],['space','🚀','Space'],['vehicles','🚗','Things that go'],['nature','🌸','Nature'],['fantasy','👑','Magic'],['food','🍦','Food'],['seasonal','🎁','Holidays'],['letters','🔤','ABC 123'],['patterns','🔷','Patterns'],['everyday','🏠','Everyday']];
   const LINE_COLOR = '#1f1a33', LINE_WIDTH = { 1: 7, 2: 5.5, 3: 4 };
   let pageCat = 'all', lineJob = 0, clip = null, clipFrame = 0;
   const maskCanvas = document.createElement('canvas'), maskCtx = maskCanvas.getContext('2d');
@@ -1017,11 +1021,15 @@
   }
   const pageUrl = (page, thumb) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(pageSvg(page, thumb));
   // The page square sits in the part of the frame the button column doesn't cover, so no part of a picture hides under it.
+  const cropCache = new Map(); // page id -> where the drawing really is in its image (blank margins trimmed)
   function pageBoxFor(w, h) {
     let right = 0;
     try { const rail = document.querySelector('.side-actions'), fr = frame.getBoundingClientRect(), r = rail?.getBoundingClientRect();
       if (r && r.width && r.left > fr.left + fr.width / 2 && r.left < fr.right) right = Math.max(0, fr.right - r.left + 4); } catch (_) {}
-    const aw = Math.max(w * .6, w - right), pad = Math.min(aw, h) * 0.04, s = Math.min(aw, h) - pad * 2;
+    const aw = Math.max(w * .6, w - right), pad = Math.min(aw, h) * 0.03, fw = aw - pad * 2, fh = h - pad * 2;
+    const crop = cropCache.get(state.pageId), ar = crop ? crop.ar : (findPage(state.pageId)?.mine || findPage(state.pageId)?.remote ? (findPage(state.pageId).ar || 1) : 1);
+    // The box is the square the page is fitted into; sized so the page itself is as big as the free space allows.
+    const s = ar >= 1 ? Math.min(fw, fh * ar) : Math.min(fh, fw / ar);
     return { x: (aw - s) / 2, y: (h - s) / 2, s };
   }
 
@@ -1045,16 +1053,19 @@
       if (page.hosted) img.crossOrigin = 'anonymous'; // read its pixels to find the areas to fill
       img.onload = () => {
         if (job !== lineJob) return resolve();
-        const dpr = state.dpr || 1, b = state.pageBox;
+        const dpr = state.dpr || 1; let b = state.pageBox;
         lineCtx.setTransform(1,0,0,1,0,0); lineCtx.clearRect(0,0,lineCanvas.width,lineCanvas.height);
         if (!page.remote && !page.mine) lineCtx.drawImage(img, Math.round(b.x * dpr), Math.round(b.y * dpr), Math.round(b.s * dpr), Math.round(b.s * dpr));
         else {
           // Fit the streamed picture inside the square, then turn white into see-through so
           // only the dark lines sit on top of the paint.
-          const ar = (img.naturalWidth && img.naturalHeight) ? img.naturalWidth / img.naturalHeight : (page.ar || 1);
+          let crop = cropCache.get(page.id);
+          if (!crop) { crop = trimBox(img); cropCache.set(page.id, crop);
+            const box = pageBoxFor(state.cssW, state.cssH); if (box.s !== b.s && !canvasHasContent()) { state.pageBox = box; b = box; } }
+          const ar = crop.ar;
           const w = ar >= 1 ? b.s : b.s * ar, h = ar >= 1 ? b.s / ar : b.s;
           const x = Math.round((b.x + (b.s - w) / 2) * dpr), y = Math.round((b.y + (b.s - h) / 2) * dpr), W = Math.round(w * dpr), H = Math.round(h * dpr);
-          lineCtx.drawImage(img, x, y, W, H);
+          lineCtx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, x, y, W, H);
           try {
             const data = lineCtx.getImageData(x, y, W, H), d = data.data;
             for (let i = 0; i < d.length; i += 4) { const dark = 255 - (d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11); d[i] = 31; d[i + 1] = 26; d[i + 2] = 51; d[i + 3] = Math.round(d[i + 3] * Math.min(1, dark / 200)); }
@@ -1068,11 +1079,31 @@
     });
   }
 
+  // Find the drawing inside an image (skip blank margins), so every page fills the canvas.
+  function trimBox(img) {
+    const nw = img.naturalWidth || 1000, nh = img.naturalHeight || 1000, k = Math.min(1, 500 / Math.max(nw, nh));
+    const w = Math.max(1, Math.round(nw * k)), h = Math.max(1, Math.round(nh * k));
+    try {
+      const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true });
+      x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(img, 0, 0, w, h);
+      const d = x.getImageData(0, 0, w, h).data; let x0 = w, y0 = h, x1 = -1, y1 = -1;
+      for (let y = 0; y < h; y++) for (let xx = 0; xx < w; xx++) { const i = (y * w + xx) * 4; if (d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11 < 200) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
+      if (x1 < x0) throw 0;
+      const m = Math.round(Math.max(x1 - x0, y1 - y0) * .025) + 1;
+      x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(w - 1, x1 + m); y1 = Math.min(h - 1, y1 + m);
+      const sx = x0 / k, sy = y0 / k, sw = (x1 - x0 + 1) / k, sh = (y1 - y0 + 1) / k;
+      return { sx, sy, sw: Math.min(sw, nw - sx), sh: Math.min(sh, nh - sy), ar: sw / sh };
+    } catch (_) { return { sx: 0, sy: 0, sw: nw, sh: nh, ar: nw / nh }; }
+  }
   function buildRegions() {
     const W = lineCanvas.width, H = lineCanvas.height; if (!W || !H) return;
     const alpha = lineCtx.getImageData(0,0,W,H).data, n = W * H;
     const labels = new Int32Array(n); // 0 = line, >0 = area
-    for (let i = 0; i < n; i++) if (alpha[i * 4 + 3] >= 128) labels[i] = -1;
+    // Smart lines: areas are found with the lines made a little thicker, so a tiny gap in a drawing doesn't let paint
+    // leak into the next area. Afterwards each area grows back up to the real line, so nothing is left white.
+    const wall = new Uint8Array(n); for (let i = 0; i < n; i++) wall[i] = alpha[i * 4 + 3] >= 128 ? 1 : 0;
+    const grow = Math.max(1, Math.round(1.6 * (state.dpr || 1))), thick = dilate(wall, W, H, grow);
+    for (let i = 0; i < n; i++) if (thick[i]) labels[i] = -1;
     const info = [null]; let next = 1; const stack = [];
     for (let start = 0; start < n; start++) {
       if (labels[start] !== 0) continue;
@@ -1086,6 +1117,17 @@
         if (y < H - 1 && labels[i + W] === 0) { labels[i + W] = L; stack.push(i + W); }
       }
       info.push({ count, x0, y0, x1, y1, seed: start, edge: x0 === 0 || y0 === 0 || x1 === W - 1 || y1 === H - 1 });
+    }
+    { // grow each area back over the thickened band (not over real line pixels), one ring at a time
+      let front = []; for (let i = 0; i < n; i++) if (labels[i] > 0) { const x = i % W; if ((x > 0 && labels[i - 1] < 0) || (x < W - 1 && labels[i + 1] < 0) || (i >= W && labels[i - W] < 0) || (i < n - W && labels[i + W] < 0)) front.push(i); }
+      for (let step = 0; step <= grow + 1 && front.length; step++) {
+        const nextFront = [];
+        for (const i of front) { const L = labels[i], x = i % W;
+          for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i >= W ? i - W : -1, i < n - W ? i + W : -1]) if (j >= 0 && labels[j] < 0 && !wall[j]) { labels[j] = L; nextFront.push(j); } }
+        front = nextFront;
+      }
+      for (const r of info) if (r) { r.count = 0; r.x0 = W; r.y0 = H; r.x1 = 0; r.y1 = 0; }
+      for (let i = 0; i < n; i++) { const L = labels[i]; if (L > 0) { const r = info[L], x = i % W, y = (i - x) / W; r.count++; if (x < r.x0) r.x0 = x; if (x > r.x1) r.x1 = x; if (y < r.y0) r.y0 = y; if (y > r.y1) r.y1 = y; } }
     }
     for (let i = 0; i < n; i++) if (labels[i] < 0) labels[i] = 0;
     const box = state.pageBox, dpr = state.dpr || 1, minArea = (box.s * dpr) ** 2 * 0.0008;
@@ -1226,15 +1268,16 @@
 
   const escapeText = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function renderPages() {
-    document.getElementById('pageCats').innerHTML = PAGE_CATS.filter(([id]) => id === 'all' || id === 'little' || id === 'learn' || (id === 'new' && PAGES.some(p => p.fresh)) || (id === 'mine' ? PAGES_MINE.length : PAGES.some(p => !p.hidden && p.cat === id)))
+    document.getElementById('pageCats').innerHTML = PAGE_CATS.filter(([id]) => id === 'all' || id === 'little' || id === 'learn' || (id === 'new' && PAGES.some(p => p.fresh)) || (id === 'mine' ? true : PAGES.some(p => !p.hidden && p.cat === id)))
       .map(([id, icon, name]) => `<button type="button" class="page-cat" data-cat="${id}" aria-pressed="${id === pageCat}" aria-label="${name}"><span aria-hidden="true">${icon}</span><small>${name}</small></button>`).join('');
     const q = pageQuery.trim().toLowerCase();
     const ALL = [...PAGES_MINE, ...PAGES];
     const inCat = p => pageCat === 'all' || (pageCat === 'new' ? !!p.fresh : pageCat === 'little' ? p.level === 1 : pageCat === 'learn' ? !!p.learn || !!animalFor(p) : p.cat === pageCat);
     const list = ALL.filter(p => !p.hidden && inCat(p) && (!q || p.title.toLowerCase().includes(q) || p.cat.includes(q)));
     const blank = pageCat === 'all' && !q ? `<button type="button" class="page-card page-blank" data-page=""><span class="page-thumb"><span>+</span></span><b>Blank page</b><small>Draw anything</small></button><label class="page-card page-make" for="makePageInput"><span class="page-thumb"><span>📷</span></span><b>Make my own</b><small>From a photo</small></label>` : '';
-    document.getElementById('pageCount').textContent = list.length ? `${list.length} pages` : 'No pages match';
-    document.getElementById('pageGrid').innerHTML = blank + list.map(p => `<button type="button" class="page-card" data-page="${p.id}"><span class="page-thumb"><img src="${p.mine ? p.src : p.remote ? remoteThumb(p) : pageUrl(p, true)}" alt="" loading="lazy" decoding="async" width="200" height="200"></span><b>${escapeText(p.title)}</b><small class="level-${p.level}" aria-label="${['Easy','Medium','Detailed'][p.level - 1]}">${'●'.repeat(p.level)}${'○'.repeat(3 - p.level)}</small></button>`).join('');
+    const makeOnly = pageCat === 'mine' && !q ? `<label class="page-card page-make" for="makePageInput"><span class="page-thumb"><span>📷</span></span><b>Make my own</b><small>From a photo</small></label>` : '';
+    document.getElementById('pageCount').textContent = pageCat === 'mine' ? (list.length ? `${list.length} saved pages` : 'Pages you add are kept here') : list.length ? `${list.length} pages` : 'No pages match';
+    document.getElementById('pageGrid').innerHTML = blank + makeOnly + list.map(p => `<button type="button" class="page-card" data-page="${p.id}"><span class="page-thumb"><img src="${p.mine ? p.src : p.remote ? remoteThumb(p) : pageUrl(p, true)}" alt="" loading="lazy" decoding="async" width="200" height="200"></span><b>${escapeText(p.title)}</b><small class="level-${p.level}" aria-label="${['Easy','Medium','Detailed'][p.level - 1]}">${'●'.repeat(p.level)}${'○'.repeat(3 - p.level)}</small></button>`).join('');
   }
   function openPages(greeting) {
     document.getElementById('pagesHello').textContent = greeting || 'What shall we color?';
@@ -1426,8 +1469,34 @@
   }
   // Photo or download -> dark lines on a clear background. Compares each pixel with its
   // neighbourhood, so shadows and uneven light from a phone photo don't turn into ink.
+  // A downloaded coloring page (Pinterest, a website, a screenshot) is already clean line art: keep every line
+  // exactly, smooth edges included, in HD. Only photos of paper go through the shadow-removing path below.
+  function cleanLineArt(img) {
+    const max = 2400, k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const W = Math.max(1, Math.round(img.naturalWidth * k)), H = Math.max(1, Math.round(img.naturalHeight * k));
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d', { willReadFrequently: true });
+    x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, W, H);
+    const d = x.getImageData(0, 0, W, H), p = d.data, n = W * H;
+    let white = 0, mid = 0, colored = 0;
+    for (let i = 0; i < n; i += 3) { const r = p[i * 4], g = p[i * 4 + 1], b = p[i * 4 + 2], l = r * .3 + g * .59 + b * .11;
+      if (l > 225) white++; else if (l > 70) mid++; if (Math.max(r, g, b) - Math.min(r, g, b) > 60) colored++; }
+    const t = Math.ceil(n / 3);
+    if (white / t < .55 || mid / t > .22 || colored / t > .08) return null; // a photo, not line art
+    let bx0 = W, by0 = H, bx1 = -1, by1 = -1;
+    for (let i = 0; i < n; i++) { const k4 = i * 4, l = p[k4] * .3 + p[k4 + 1] * .59 + p[k4 + 2] * .11, a = Math.max(0, Math.min(255, (235 - l) * 1.6));
+      p[k4] = 31; p[k4 + 1] = 26; p[k4 + 2] = 51; p[k4 + 3] = a;
+      if (a > 90) { const xx = i % W, y = (i - xx) / W; if (xx < bx0) bx0 = xx; if (xx > bx1) bx1 = xx; if (y < by0) by0 = y; if (y > by1) by1 = y; } }
+    if (bx1 < bx0) return null;
+    x.clearRect(0, 0, W, H); x.putImageData(d, 0, 0);
+    const m = Math.round(Math.max(bx1 - bx0, by1 - by0) * .02) + 2;
+    bx0 = Math.max(0, bx0 - m); by0 = Math.max(0, by0 - m); bx1 = Math.min(W - 1, bx1 + m); by1 = Math.min(H - 1, by1 + m);
+    const cw = bx1 - bx0 + 1, ch = by1 - by0 + 1, out = document.createElement('canvas'); out.width = cw; out.height = ch;
+    out.getContext('2d').drawImage(c, bx0, by0, cw, ch, 0, 0, cw, ch);
+    return { src: out.toDataURL('image/png'), ar: cw / ch };
+  }
   function toLineArt(img) {
-    const max = 1400, k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const clean = cleanLineArt(img); if (clean) return clean;
+    const max = 2000, k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
     const W = Math.max(1, Math.round(img.naturalWidth * k)), H = Math.max(1, Math.round(img.naturalHeight * k));
     const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d', { willReadFrequently: true });
     x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.drawImage(img, 0, 0, W, H);
@@ -1464,7 +1533,7 @@
       showToast('📷 ✨');
       const art = toLineArt(await readImage(file));
       if (!art) { showToast('📷 ✕'); return; }
-      const page = { id: 'my-' + Date.now(), title: 'My page', createdAt: Date.now(), src: art.src, ar: art.ar };
+      const page = { id: 'my-' + Date.now(), title: `My page ${PAGES_MINE.length + 1}`, createdAt: Date.now(), src: art.src, ar: art.ar };
       await myPagesTx('readwrite', st => st.put(page));
       await loadMyPages();
       closePanel('parentPanel'); closePanel('pagesPanel');

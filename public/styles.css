@@ -466,3 +466,16 @@ html, body { overflow-x: hidden; }
 #saveButton.is-ready { animation: iro-ready 1.1s ease-in-out infinite; box-shadow: 0 0 0 6px rgba(255,205,60,.75), 0 8px 22px rgba(255,170,0,.45); }
 @keyframes iro-ready { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.14); } }
 @media (prefers-reduced-motion: reduce) { #saveButton.is-ready { animation: none; } }
+
+/* Grown-ups: a clear labeled button (still opens the hold-to-enter gate), not a tiny hidden lock. */
+.grownups-button { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; min-height: 40px; border-radius: 999px; background: #fff; border: 1px solid var(--line); font-size: 15px; color: var(--ink); box-shadow: 0 2px 8px rgba(35,29,58,.08); white-space: nowrap; flex: none; }
+.grownups-button b { font-weight: 700; font-size: 14px; }
+.pages-panel .screen-header { gap: 8px; }
+.add-page-action { display: grid; place-items: center; cursor: pointer; }
+.add-page-action .action-emoji { font-size: 22px; line-height: 1; }
+
+/* Feel like an app, not a web page: long-pressing a picture, icon or sticker doesn't pop up "Save image" or
+   "Open in new tab", and nothing gets selected or dragged. */
+html, body { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+img, svg, canvas, button, label, .page-card, .gallery-card, .sticker-card { -webkit-touch-callout: none; -webkit-user-drag: none; user-select: none; }
+input, textarea, [contenteditable] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }

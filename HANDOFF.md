@@ -111,6 +111,15 @@ An interactive mascot in the bottom-left corner of the canvas (`#buddy`, about 6
 - `sayColor` only bounces Iro. `buddyReact` only moves Iro. `remark` is gone. The praise tips are out of `buddyTip`. Save, page finished and game end now show confetti only. The startup hello always plays (on phones, on the first tap).
 - Tested (Chromium): startup said the hello; 4 colors + 14 strokes + undo + save said nothing; opening "A is for Apple" spelled it out.
 
+## 3j. Iro 6.2 (Dec 12): downloaded pages keep their lines, pages fill the canvas, smart lines, Saved tab
+- **Imported pages:** `cleanLineArt()` runs first. If the picture is already line art (mostly white, little mid-gray, little color), every line is kept with smooth edges at up to 2400 px and the margins are trimmed. The old photo path (local contrast, ink touching the edge removed) only runs for real photos of paper. It used to delete a downloaded page's border and every line joined to it.
+- **Pages fill the canvas:** `trimBox()` finds the drawing inside a remote or own page image (blank margins skipped, cached in `cropCache`). `pageBoxFor` sizes the box so the trimmed page is as large as the free area beside the button column allows (tall pages use the full height). The box is re-fit after the first load if the canvas is still empty.
+- **Smart lines:** `buildRegions` finds areas with the lines thickened by about 1.6×dpr px (closes hairline gaps), then grows each area back to the real line. Brushes were already clipped to the area a stroke starts in, and strokes starting on a line snap to the nearest area.
+- **Easier adding:** a 📷 button on the canvas's button column (a label for `#makePageInput`), the "Make my own" card, and a **💾 Saved** tab (second chip, always shown) listing every added page, newest first, named "My page N". Pages stay saved after reopening the app.
+- **Grown-ups:** a labeled "🔒 Grown-ups" button in the gallery header and the page picker header (still opens the hold gate).
+- **App feel:** no long-press "Save image / Open in new tab" (CSS touch-callout none + a document-level `contextmenu` preventDefault, except in inputs), no image dragging or text selection.
+- Tested (Chromium, Android UA): a 1600×2100 downloaded-style page with a border touching the edge keeps all lines; a 3 px gap doesn't leak; the Saved tab shows 2 added pages after a reload; library dino and iPhone regression tests still pass.
+
 ## 4. Coloring page streaming (important)
 
 Pages are not stored in Iro. The Worker route `/oc/(thumb|art)/<id>` fetches from Openclipart (`/image/200px/<id>` for thumbs, `/download/<id>` for SVG art, `/image/800px/<id>` if the SVG is huge), then caches at Cloudflare's edge for 30 days. Only IDs in `library.js` are allowed (it's not an open proxy).
