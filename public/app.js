@@ -6,7 +6,8 @@
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_) {}
 
   const canvas = document.getElementById('drawingCanvas');
-  const ctx = canvas.getContext('2d', { alpha: true, desynchronized: true, willReadFrequently: true });
+  // No desynchronized: on many Android phones that option draws the whole canvas black (2026-12-12 report).
+  const ctx = canvas.getContext('2d', { alpha: true, willReadFrequently: true });
   const backgroundCanvas = document.getElementById('backgroundCanvas');
   // alpha: true so a canvas the phone wiped (app in the background, low memory) shows the frame's white,
   // not black, until it is painted again.
@@ -134,6 +135,7 @@
 
   async function initialize() {
     migrateStorage();
+    resetOnce();
     loadPreferences();
     renderPalettes();
     renderColors();
@@ -162,6 +164,19 @@
     syncFillUI();
     hideSplash();
     maybeWelcome();
+  }
+
+  // One-time reset (Iro 5.8): phones kept reopening a picture on a dark or black canvas and some had the voice off.
+  // Start fresh on white with sound and voice on. Saved pictures stay in the gallery.
+  function resetOnce() {
+    try {
+      if (localStorage.getItem('iro-reset-58') === '1') return;
+      let prefs = {}; try { prefs = JSON.parse(localStorage.getItem(KEYS.prefs) || '{}') || {}; } catch (_) {}
+      delete prefs.backgroundId; prefs.sound = true; prefs.talk = true;
+      localStorage.setItem(KEYS.prefs, JSON.stringify(prefs));
+      localStorage.removeItem(KEYS.current);
+      localStorage.setItem('iro-reset-58', '1');
+    } catch (_) {}
   }
 
   // ---- Iro additions -------------------------------------------------

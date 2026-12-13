@@ -91,6 +91,10 @@ An interactive mascot in the bottom-left corner of the canvas (`#buddy`, about 6
 - **Word card** is a small pill at the bottom of the picture (18 px letters, no extra line), shown 3.5 s.
 - Tested (WebKit, iPhone UA, `/tmp/iro-test.mjs` style): a saved `backgroundId: night` still starts white; the brush draws; bucket fills the "A" of "A is for Apple"; taps on the surrounding paper intentionally don't fill (hint toast); clips play with user activation; the launch hello replays on the first tap. **Not yet checked on a real iPhone: ask the owner.**
 
+## 3f. Iro 5.8 (Dec 12): Android black canvas, one-time reset
+- Owner: still black on Android and no voice after 5.7. Removed `desynchronized: true` from the drawing canvas context (known to render black on many Android GPUs). `resetOnce()` (flag `iro-reset-58`) runs once per device: drops a saved `backgroundId`, turns sound and voice on, and forgets the picture to reopen (`iro-current-id`), so the app opens on a fresh white page. Pictures stay in the gallery.
+- Tested in Chromium (Android UA, service worker controlling, seeded with talk/sound off + night + an old current id): prefs reset to talk/sound on, background white, the voice clip played to its end (0.77 s) through the SW range path. Not yet confirmed on the owner's Android phone.
+
 ## 4. Coloring page streaming (important)
 
 Pages are not stored in Iro. The Worker route `/oc/(thumb|art)/<id>` fetches from Openclipart (`/image/200px/<id>` for thumbs, `/download/<id>` for SVG art, `/image/800px/<id>` if the SVG is huge), then caches at Cloudflare's edge for 30 days. Only IDs in `library.js` are allowed (it's not an open proxy).
