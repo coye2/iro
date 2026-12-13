@@ -106,6 +106,11 @@ An interactive mascot in the bottom-left corner of the canvas (`#buddy`, about 6
 - **Page placement:** `pageBoxFor` keeps the page square clear of the right-hand button column.
 - Tested in Chromium (Android UA): chips New 152 / Dinos 64, a hosted dino loads and fills, save gives a gallery entry plus download, a photo becomes a page and opens. WebKit (iPhone UA): white canvas, brush, bucket, voice. Not yet checked on the owner's phones.
 
+## 3i. Iro talks less (Dec 12, owner's rule)
+- **Owner's rule:** Iro says hi when the app starts and otherwise talks only when teaching (letters and spelling, counting, animal names and sounds on stamps, the color game's questions and "Yes! That is red.", how-to tips when Iro is tapped). No praise or filler: no "so creative", "wow", "magic", "great job", "color champion", "hi again", hug lines, color names on every pick, or comments while drawing.
+- `sayColor` only bounces Iro. `buddyReact` only moves Iro. `remark` is gone. The praise tips are out of `buddyTip`. Save, page finished and game end now show confetti only. The startup hello always plays (on phones, on the first tap).
+- Tested (Chromium): startup said the hello; 4 colors + 14 strokes + undo + save said nothing; opening "A is for Apple" spelled it out.
+
 ## 4. Coloring page streaming (important)
 
 Pages are not stored in Iro. The Worker route `/oc/(thumb|art)/<id>` fetches from Openclipart (`/image/200px/<id>` for thumbs, `/download/<id>` for SVG art, `/image/800px/<id>` if the SVG is huge), then caches at Cloudflare's edge for 30 days. Only IDs in `library.js` are allowed (it's not an open proxy).

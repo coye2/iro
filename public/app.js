@@ -886,7 +886,6 @@
     const saved = saveCurrentArtwork(true);
     flyToGallery(exportCanvas);
     showToast('🖼️💖'); playSound('save'); haptic([20, 40, 20]); celebrate(24); buddyMood?.('hop');
-    say(['Wow, look at that!', 'Every picture you make is special.']);
     if (file) {
       try {
         if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: 'My picture' });
@@ -1171,7 +1170,7 @@
       total += r.count; if (painted) done += r.count;
       if (r.count >= all * 0.02) { big++; if (painted) bigDone++; }
     }
-    if (total && done / total >= 0.88 && bigDone >= Math.min(3, big) && bigDone / big >= 0.8) { state.completedShown = true; earnSticker(); document.getElementById('saveButton')?.classList.add('is-ready'); cheer('You did it!'); celebrate(22); playSound('magic'); haptic([20, 40, 20]); }
+    if (total && done / total >= 0.88 && bigDone >= Math.min(3, big) && bigDone / big >= 0.8) { state.completedShown = true; earnSticker(); document.getElementById('saveButton')?.classList.add('is-ready'); celebrate(22); playSound('magic'); haptic([20, 40, 20]); }
   }
 
   // ---- Sticker book ------------------
@@ -1470,7 +1469,6 @@
       await loadMyPages();
       closePanel('parentPanel'); closePanel('pagesPanel');
       await openPage(page.id);
-      cheer('Your page is ready to color!');
     } catch (_) { showToast('📷 ✕'); }
   }
   async function clearMyPages() {
@@ -1620,7 +1618,7 @@
     if (h < 290) return 'purple';
     return 'pink';
   }
-  function sayColor(hex) { const n = colorName(hex); buddyMood('hop'); if (game) return; showWord(n, '', '', n); say(cap(n) + '!'); const sw = document.querySelector('.wc-emoji'); if (sw) sw.innerHTML = `<span class="wc-chip" style="background:${hex}"></span>`; }
+  function sayColor(hex) { buddyMood('hop'); } // Iro stays quiet while kids color: talking is for teaching only
 
   // Animals: sound and one simple true fact.
   const ANIMALS = {
@@ -1695,7 +1693,6 @@
   function stopGame(silent) {
     if (!game) return; game = null; document.body.classList.remove('is-playing');
     const h = document.getElementById('hintCanvas'); if (h) h.getContext('2d').clearRect(0, 0, h.width, h.height);
-    if (!silent) cheer('See you next game!');
   }
   function nextRound() {
     const R = state.regions; if (!game || !R) return;
@@ -1725,15 +1722,14 @@
     if (got === game.want) { buddyMood('party');
       game.round++; const h = document.getElementById('hintCanvas'); h.getContext('2d').clearRect(0, 0, h.width, h.height);
       celebrate(12); playSound('magic'); haptic([15, 30, 15]);
-      const praise = ['Yes! That is ' + game.want + '!', 'Great job!', 'You got it!', 'Super coloring!', 'Wonderful!'][game.round % 5];
-      cheer(praise); say(praise);
+            say('Yes! That is ' + game.want + '.');
       if (game.round >= game.rounds) setTimeout(finishGame, 1500); else setTimeout(nextRound, 1800);
     } else {
       const msg = `That's ${got}. Can you find ${game.want}?`; buddyMood('think');
       showWord(game.want, msg, '🎯', null); lastSay = [`That's ${got}.`, `Can you find ${game.want}?`]; say(lastSay);
     }
   }
-  function finishGame() { if (!game) return; stopGame(true); cheer('Color champion!'); celebrate(30); say('You are a color champion!'); }
+  function finishGame() { if (!game) return; stopGame(true); celebrate(30); }
 
   function bindLearn() {
     document.getElementById('talkToggle')?.addEventListener('click', () => { toggleSetting('talk'); if (state.settings.talk) say('Hi! I can talk!'); else stopSpeech(); });
@@ -1777,17 +1773,9 @@
   function showBuddy(ms = 3500) { const b = buddy(); if (!b || !buddyOn()) return; b.classList.remove('is-away'); hideBuddySoon(ms); }
   function hideBuddySoon(ms) { clearTimeout(awayTimer); awayTimer = setTimeout(() => { if (buddy()?.classList.contains('is-talking')) return hideBuddySoon(1500); buddy()?.classList.add('is-away'); }, ms); }
   // A comment only now and then, so Iro never nags.
-  function remark(text, mood, chance = 1) {
-    const now = Date.now(); if (now - lastRemark < 9000 || Math.random() > chance) { if (mood) buddyMood(mood); return; }
-    lastRemark = now; buddySay(text, mood); say(text);
-  }
-  function buddyReact(kind) {
-    if (!buddyOn()) return;
-    const pick = a => a[Math.floor(Math.random() * a.length)];
-    if (kind === 'undo') remark(pick(['Oops! That’s okay.', 'No problem, let’s try again!', 'Undo is magic!']), 'wiggle', .35);
-    if (kind === 'clear') remark(pick(['A fresh new page!', 'Let’s make something new!']), 'hop', .7);
-    if (kind === 'stroke') remark(pick(['Ooh, pretty!', 'I love that color!', 'You’re a real artist!', 'So creative!', 'Wow, look at that!', 'Keep going, it looks great!']), 'happy', .12);
-  }
+
+  function buddyReact(kind) { if (buddyOn()) buddyMood(kind === 'undo' ? 'wiggle' : kind === 'clear' ? 'hop' : 'happy'); } // moves only, no comments
+
   // Context tips when Iro is tapped: helpful, never bossy.
   function buddyTip() {
     const tips = [];
@@ -1796,12 +1784,11 @@
     else tips.push('Tap the book to find coloring pages!', 'Try the rainbow brush!', 'Stamps are fun! Tap the star.');
     if (state.tool === 'fill') tips.push('Try stripes or dots on the paint bucket!');
     if (state.tool === 'stamp') tips.push('Tap anywhere to stamp!');
-    tips.push('You’re doing great!', 'Every picture you make is special.', 'Let’s make something happy together!', 'Hold me for a hug!');
     const t = tips[tipIndex++ % tips.length]; buddySay(t, 'hop'); say(t);
   }
   function wakeBuddy(quiet) {
     if (!asleep) return; asleep = false; buddy()?.classList.remove('is-asleep');
-    if (!quiet) { buddySay('Oh! Hi again!', 'hop'); say('Oh! Hi again!'); }
+    if (!quiet) buddyMood('hop');
   }
   function sleepBuddy() { if (!buddyOn() || state.drawing || game) { wakeBuddy(true); return; } asleep = true; buddy()?.classList.add('is-asleep'); }
   function buddyNoticeDraw(event) {
@@ -1816,15 +1803,15 @@
   function buddyDrawEnd() { document.body.classList.remove('is-drawing-now'); buddy()?.classList.remove('is-near'); state.strokeCount = (state.strokeCount || 0) + 1; if (state.strokeCount % 6 === 0) buddyReact('stroke'); }
   function bindBuddy() {
     const b = buddy(); if (!b) return;
-    document.getElementById('buddyToggle')?.addEventListener('click', () => { state.settings.buddy = state.settings.buddy === false; updateSettingsUI(); savePreferences(); if (buddyOn()) { buddySay('Hi! I’m back!', 'party'); say('Hi! I’m back!'); } });
+    document.getElementById('buddyToggle')?.addEventListener('click', () => { state.settings.buddy = state.settings.buddy === false; updateSettingsUI(); savePreferences(); if (buddyOn()) buddyMood('party'); });
     let held = false;
-    b.addEventListener('pointerdown', e => { e.preventDefault(); held = false; holdTimer = setTimeout(() => { held = true; buddyMood('pet', 1400); const t = ['That tickles!', 'Aww, a hug! Thank you!', 'You’re my best friend!'][Math.floor(Math.random() * 3)]; buddySay(t); say(t); haptic([10, 30, 10]); }, 550); });
+    b.addEventListener('pointerdown', e => { e.preventDefault(); held = false; holdTimer = setTimeout(() => { held = true; buddyMood('pet', 1400); haptic([10, 30, 10]); }, 550); });
     const end = () => { clearTimeout(holdTimer); };
     b.addEventListener('pointerup', () => { end(); if (!held) { if (asleep) wakeBuddy(); else buddyTip(); } });
     b.addEventListener('pointerleave', end); b.addEventListener('pointercancel', end);
     b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); buddyTip(); } });
     ['pointerdown', 'keydown'].forEach(t => window.addEventListener(t, e => { if (!b.contains(e.target)) wakeBuddy(true); }, { passive: true }));
-    setTimeout(() => { if (buddyOn() && !document.getElementById('pagesPanel')?.classList.contains('is-open')) { const t = 'Hi! Let’s make something!'; buddySay(t, 'hop'); say(t); } }, 1100);
+    setTimeout(() => { const t = 'Hi! Let’s make something!'; if (buddyOn()) buddySay(t, 'hop'); say(t); }, 1100);
   }
 
   initialize();
