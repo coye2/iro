@@ -139,6 +139,10 @@ An interactive mascot in the bottom-left corner of the canvas (`#buddy`, about 6
 - `outlineWalls()`: where a page's texture strokes are much thinner than its outlines (distance transform; core radius 0.62 × the 90th percentile), `outlineRegions()` gives whole outlined shapes. A bucket tap also paints the still-white pixels of that shape, and brushes are clipped to it. It does nothing when all lines are alike. It's computed in the background 350 ms after a page opens.
 - Checked by eye on real library pages: Dinosaur sideview (head, neck and body in one tap, no straight cuts), Baby stegosaurus, Dalmatian, Baby T-rex. The synthetic gap, hard and iPhone tests pass, and a tap takes about 70 ms.
 
+## 3n. Iro 6.6 (Dec 12): pages not zoomed in, even brush coloring
+- **Zoomed-in pages:** iPhone Safari reports many Openclipart SVGs as 0×0 (or odd sizes), and `trimBox` cropped a wrong, tiny corner. `rasterPage()` now draws every remote or own page into a 2400 px canvas first (falling back to the catalog aspect ratio when the image has no size), then trims and places that. Tested in WebKit (iPhone UA, live `/oc/` via route, **serviceWorkers: 'block'** or the SW answers first): owl, lion, castle, butterfly and octopus SVGs plus a hosted PNG all fit about 263 px wide in the 313 px free area.
+- **Patchy brush coloring** (owner's photo: an AI-style T-rex with scale and wrinkle lines; strokes stayed in the piece they started in): `joinPieceAt()` in `trackClip` adds each piece the brush tip really moves into (at least 5 css px inside it) to the stroke's mask. An area more than 4× the biggest piece so far (like the background) never joins, unless it's inside the same outline shape. Test: one stroke across a body cut into 6 pieces paints all 6, and a stroke running off the shape leaves the background clean.
+
 ## 4. Coloring page streaming (important)
 
 Pages are not stored in Iro. The Worker route `/oc/(thumb|art)/<id>` fetches from Openclipart (`/image/200px/<id>` for thumbs, `/download/<id>` for SVG art, `/image/800px/<id>` if the SVG is huge), then caches at Cloudflare's edge for 30 days. Only IDs in `library.js` are allowed (it's not an open proxy).

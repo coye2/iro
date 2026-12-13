@@ -1060,13 +1060,16 @@
         else {
           // Fit the streamed picture inside the square, then turn white into see-through so
           // only the dark lines sit on top of the paint.
+          // Draw the page into a picture of known size first. iPhones report SVG pages without a set size as 0×0
+          // (or odd sizes), and trimming/cropping the raw image then cut a tiny corner and blew it up.
+          const src = rasterPage(img, page);
           let crop = cropCache.get(page.id);
-          if (!crop) { crop = trimBox(img); cropCache.set(page.id, crop);
+          if (!crop || crop.w !== src.width || crop.h !== src.height) { crop = trimBox(src); crop.w = src.width; crop.h = src.height; cropCache.set(page.id, crop);
             const box = pageBoxFor(state.cssW, state.cssH); if (box.s !== b.s && !canvasHasContent()) { state.pageBox = box; b = box; } }
           const ar = crop.ar;
           const w = ar >= 1 ? b.s : b.s * ar, h = ar >= 1 ? b.s / ar : b.s;
           const x = Math.round((b.x + (b.s - w) / 2) * dpr), y = Math.round((b.y + (b.s - h) / 2) * dpr), W = Math.round(w * dpr), H = Math.round(h * dpr);
-          lineCtx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, x, y, W, H);
+          lineCtx.imageSmoothingQuality = 'high'; lineCtx.drawImage(src, crop.sx, crop.sy, crop.sw, crop.sh, x, y, W, H);
           try {
             const data = lineCtx.getImageData(x, y, W, H), d = data.data;
             for (let i = 0; i < d.length; i += 4) { const dark = 255 - (d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11); d[i] = 31; d[i + 1] = 26; d[i + 2] = 51; d[i + 3] = Math.round(d[i + 3] * Math.min(1, dark / 200)); }
@@ -1081,8 +1084,16 @@
   }
 
   // Find the drawing inside an image (skip blank margins), so every page fills the canvas.
+  function rasterPage(img, page) {
+    let nw = img.naturalWidth, nh = img.naturalHeight;
+    if (!nw || !nh || nw < 16 || nh < 16) { const ar = page.ar || 1; nw = ar >= 1 ? 2000 : 2000 * ar; nh = ar >= 1 ? 2000 / ar : 2000; }
+    const k = 2400 / Math.max(nw, nh), c = document.createElement('canvas'); // always 2400 px on the long side: sharp on any screen
+    c.width = Math.max(1, Math.round(nw * k)); c.height = Math.max(1, Math.round(nh * k));
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, c.width, c.height);
+    return c;
+  }
   function trimBox(img) {
-    const nw = img.naturalWidth || 1000, nh = img.naturalHeight || 1000, k = Math.min(1, 500 / Math.max(nw, nh));
+    const nw = img.naturalWidth || img.width || 1000, nh = img.naturalHeight || img.height || 1000, k = Math.min(1, 500 / Math.max(nw, nh));
     const w = Math.max(1, Math.round(nw * k)), h = Math.max(1, Math.round(nh * k));
     try {
       const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true });
@@ -1343,10 +1354,31 @@
     for (let y = 0; y < h; y++) { const row = (r.y0 + y) * W + r.x0; for (let x = 0; x < w; x++) if (R.labels[row + x] === L || R.under[row + x] === L || (useM && (O.labels[row + x] === M || O.under[row + x] === M))) m.data[(y * w + x) * 4 + 3] = 255; }
     maskCtx.putImageData(m, r.x0, r.y0);
     beforeCtx.clearRect(0,0,W,H); beforeCtx.drawImage(canvas, 0, 0);
-    clip = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity, all: state.symmetry && state.symmetry !== 'none' };
+    clip = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity, all: state.symmetry && state.symmetry !== 'none', set: new Set([L]), big: R.info[L].count, O: useM ? O : null, M: useM ? M : 0, pend: 0, dist: 0, last: null };
+  }
+  // Paint follows the brush tip: each piece of the picture the tip really moves into (not a slip over a line)
+  // joins the stroke, so strokes across scales, fur or wrinkles color evenly. A much bigger area (the background
+  // around the shape) never joins, so coloring along an edge doesn't spill out.
+  function joinPieceAt(point) {
+    const R = state.regions; if (!R || !clip.set) return;
+    const dpr = state.dpr || 1, px = Math.floor(point.x * dpr), py = Math.floor(point.y * dpr);
+    if (px < 0 || py < 0 || px >= R.W || py >= R.H) return;
+    const L = R.labels[py * R.W + px], last = clip.last; clip.last = point;
+    if (!L || clip.set.has(L)) { clip.pend = 0; clip.dist = 0; return; }
+    const r = R.info[L]; if (!r || r.dead || r.edge) return;
+    const inShape = clip.O && (clip.O.labels[py * R.W + px] === clip.M);
+    if (!inShape && r.count > clip.big * 4) return; // the background or another big area: stay out
+    if (clip.pend !== L) { clip.pend = L; clip.dist = 0; return; }
+    if (last) clip.dist += Math.hypot(point.x - last.x, point.y - last.y);
+    if (clip.dist < 5) return; // a slip over the line, not a move into the next piece
+    clip.set.add(L); clip.big = Math.max(clip.big, r.count); clip.pend = 0;
+    const w = r.x1 - r.x0 + 1, h = r.y1 - r.y0 + 1, m = maskCtx.getImageData(r.x0, r.y0, w, h);
+    for (let y = 0; y < h; y++) { const row = (r.y0 + y) * R.W + r.x0; for (let x = 0; x < w; x++) if (R.labels[row + x] === L || R.under[row + x] === L) m.data[(y * w + x) * 4 + 3] = 255; }
+    maskCtx.putImageData(m, r.x0, r.y0);
   }
   function trackClip(point) {
     if (!clip) return; const dpr = state.dpr || 1, pad = (state.size * 4 + 40) * dpr;
+    joinPieceAt(point);
     clip.x0 = Math.min(clip.x0, point.x * dpr - pad); clip.y0 = Math.min(clip.y0, point.y * dpr - pad);
     clip.x1 = Math.max(clip.x1, point.x * dpr + pad); clip.y1 = Math.max(clip.y1, point.y * dpr + pad);
   }
