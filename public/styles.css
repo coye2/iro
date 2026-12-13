@@ -451,3 +451,18 @@ html, body { overflow-x: hidden; }
 .wc-line { display: none; }
 .wc-say { width: 36px; height: 36px; }
 .wc-say svg { width: 20px; height: 20px; }
+
+/* Saving: the picture flies into the gallery button, which bounces. */
+.fly-to-gallery { position: fixed; z-index: 60; border-radius: 18px; box-shadow: 0 12px 30px rgba(35,29,58,.3); pointer-events: none; transition: transform .75s cubic-bezier(.5,-.2,.7,1), opacity .75s ease; transform-origin: center; }
+.got-picture { animation: iro-got .6s cubic-bezier(.2,.9,.3,1.4); }
+@keyframes iro-got { 0% { transform: scale(1); } 40% { transform: scale(1.3); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .fly-to-gallery { transition: none; } .got-picture { animation: none; } }
+
+.page-make .page-thumb { background: linear-gradient(135deg, #ffe9f3, #e9f0ff); display: grid; place-items: center; }
+.page-make .page-thumb span { font-size: 54px; }
+.page-make { cursor: pointer; }
+
+/* A finished page: the save button glows and bounces until it's tapped. */
+#saveButton.is-ready { animation: iro-ready 1.1s ease-in-out infinite; box-shadow: 0 0 0 6px rgba(255,205,60,.75), 0 8px 22px rgba(255,170,0,.45); }
+@keyframes iro-ready { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.14); } }
+@media (prefers-reduced-motion: reduce) { #saveButton.is-ready { animation: none; } }

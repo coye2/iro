@@ -870,12 +870,42 @@
   }
   function restoreSnapshot(dataUrl){return new Promise(resolve=>{const image=new Image();image.onload=()=>{const rect=canvas.getBoundingClientRect();clearDrawingSurface(rect.width,rect.height);ctx.drawImage(image,0,0,image.width,image.height,0,0,rect.width,rect.height);resolve();};image.onerror=resolve;image.src=dataUrl;});}
 
+  // One tap: the picture is in Iro's gallery at once (with a cheer), and the phone's share sheet opens in the same
+  // tap so a grown-up can put it in Photos. The image is made synchronously: phones refuse a share sheet that
+  // opens after a wait. Closing the sheet loses nothing; the picture is already saved.
   async function savePicture() {
-    if(state.replaying)return;
-    const exportCanvas=createCompositeCanvas();
-    const blob=await new Promise(resolve=>exportCanvas.toBlob(resolve,'image/png',1));if(!blob)return;
-    const file=new File([blob],`iro-${Date.now()}.png`,{type:'image/png'});
-    try { if(navigator.canShare?.({files:[file]}))await navigator.share({files:[file],title:'My Drawing'});else{const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=file.name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}showToast('🖼️💖');playSound('save');haptic([20,40,20]);celebrate(24);await saveCurrentArtwork(true); } catch(error){if(error?.name!=='AbortError')showToast('💾');}
+    if (state.replaying) return;
+    const exportCanvas = createCompositeCanvas();
+    let file = null;
+    try {
+      const url = exportCanvas.toDataURL('image/png'), bin = atob(url.slice(url.indexOf(',') + 1)), bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      file = new File([bytes], `iro-${new Date().toISOString().slice(0, 10)}-${Date.now() % 100000}.png`, { type: 'image/png' });
+    } catch (_) {}
+    document.getElementById('saveButton')?.classList.remove('is-ready');
+    const saved = saveCurrentArtwork(true);
+    flyToGallery(exportCanvas);
+    showToast('🖼️💖'); playSound('save'); haptic([20, 40, 20]); celebrate(24); buddyMood?.('hop');
+    say(['Wow, look at that!', 'Every picture you make is special.']);
+    if (file) {
+      try {
+        if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: 'My picture' });
+        else { const url = URL.createObjectURL(file), link = document.createElement('a'); link.href = url; link.download = file.name; document.body.appendChild(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); }
+      } catch (_) { /* closed the sheet: it is still in the gallery */ }
+    }
+    await saved;
+  }
+  // A little copy of the picture flies into the gallery button, so kids see where it went.
+  function flyToGallery(source) {
+    try {
+      const target = document.getElementById('galleryButton'); if (!target) return;
+      const from = frame.getBoundingClientRect(), to = target.getBoundingClientRect();
+      const img = new Image(); img.src = createCompositeCanvas(240).toDataURL('image/jpeg', .8);
+      img.className = 'fly-to-gallery'; img.style.cssText = `left:${from.left + from.width * .25}px;top:${from.top + from.height * .25}px;width:${from.width * .5}px;`;
+      document.body.appendChild(img);
+      requestAnimationFrame(() => requestAnimationFrame(() => { img.style.transform = `translate(${to.left + to.width / 2 - (from.left + from.width * .5)}px,${to.top + to.height / 2 - (from.top + from.height * .5)}px) scale(.12) rotate(12deg)`; img.style.opacity = '.4'; }));
+      setTimeout(() => { img.remove(); target.classList.add('got-picture'); setTimeout(() => target.classList.remove('got-picture'), 700); }, 800);
+    } catch (_) {}
   }
   function createCompositeCanvas(maxWidth=0) { const sourceW=canvas.width,sourceH=canvas.height,scale=maxWidth&&sourceW>maxWidth?maxWidth/sourceW:1,out=document.createElement('canvas');out.width=Math.max(1,Math.round(sourceW*scale));out.height=Math.max(1,Math.round(sourceH*scale));const outCtx=out.getContext('2d');outCtx.drawImage(backgroundCanvas,0,0,out.width,out.height);outCtx.drawImage(canvas,0,0,out.width,out.height);if(state.pageId)outCtx.drawImage(lineCanvas,0,0,out.width,out.height);return out; }
 
@@ -962,18 +992,20 @@
   // closed area) makes tap-to-fill exact, and keeps brush strokes inside the area
   // they started in.
   const LIBRARY = (Array.isArray(window.IRO_LIBRARY) ? window.IRO_LIBRARY : []).map(([oc, title, cat, level, ar, svg]) => ({ id: 'oc' + oc, oc, title, cat, level, ar, svg: !!svg, remote: true }));
+  const LIB2 = window.IRO_LIBRARY2 && Array.isArray(window.IRO_LIBRARY2.rows) ? window.IRO_LIBRARY2 : { base: '', rows: [] };
+  LIB2.rows.forEach(([oc, title, cat, level, ar]) => LIBRARY.push({ id: 'oc' + oc, oc, title, cat, level, ar, svg: false, remote: true, hosted: true, fresh: true }));
   // Iro's first hand-drawn pages are kept only so saved pictures still open; the picker shows the library.
   const CAT_ORDER = ['animals','ocean','dinosaurs','space','vehicles','food','nature','fantasy','seasonal','letters','patterns','everyday'];
-  LIBRARY.sort((a, b) => a.level - b.level || CAT_ORDER.indexOf(a.cat) - CAT_ORDER.indexOf(b.cat));
+  LIBRARY.sort((a, b) => a.level - b.level || CAT_ORDER.indexOf(a.cat) - CAT_ORDER.indexOf(b.cat) || (b.fresh ? 1 : 0) - (a.fresh ? 1 : 0));
   const PAGES_MINE = []; // pages a grown-up opened from their own pictures (kept on this device)
   const LEARN = Array.isArray(window.IRO_LEARN) ? window.IRO_LEARN : [];
   const PAGES = [...LEARN, ...(Array.isArray(window.IRO_PAGES) ? window.IRO_PAGES : []).map(p => ({ ...p, hidden: true })), ...LIBRARY];
   const OC = 'https://openclipart.org';
-  const remoteArt = p => `./oc/art/${p.oc}`;   // streamed through Iro's own Worker
-  const remoteThumb = p => `./oc/thumb/${p.oc}`;
+  const remoteArt = p => p.hosted ? `${LIB2.base}oc${p.oc}.png` : `./oc/art/${p.oc}`;   // streamed through Iro's own Worker or jsDelivr
+  const remoteThumb = p => p.hosted ? `${LIB2.base}t/oc${p.oc}.png` : `./oc/thumb/${p.oc}`;
   let pageQuery = '';
   // Picture buttons so kids who can't read yet can still find things.
-  const PAGE_CATS = [['all','🌈','All'],['learn','🎓','Learn'],['little','🧸','Little ones'],['animals','🐶','Animals'],['ocean','🐠','Ocean'],['dinosaurs','🦕','Dinos'],['space','🚀','Space'],['vehicles','🚗','Things that go'],['nature','🌸','Nature'],['fantasy','👑','Magic'],['food','🍦','Food'],['seasonal','🎁','Holidays'],['letters','🔤','ABC 123'],['patterns','🔷','Patterns'],['everyday','🏠','Everyday'],['mine','📷','My pages']];
+  const PAGE_CATS = [['all','🌈','All'],['new','✨','New'],['learn','🎓','Learn'],['little','🧸','Little ones'],['animals','🐶','Animals'],['ocean','🐠','Ocean'],['dinosaurs','🦕','Dinos'],['space','🚀','Space'],['vehicles','🚗','Things that go'],['nature','🌸','Nature'],['fantasy','👑','Magic'],['food','🍦','Food'],['seasonal','🎁','Holidays'],['letters','🔤','ABC 123'],['patterns','🔷','Patterns'],['everyday','🏠','Everyday'],['mine','📷','My pages']];
   const LINE_COLOR = '#1f1a33', LINE_WIDTH = { 1: 7, 2: 5.5, 3: 4 };
   let pageCat = 'all', lineJob = 0, clip = null, clipFrame = 0;
   const maskCanvas = document.createElement('canvas'), maskCtx = maskCanvas.getContext('2d');
@@ -985,7 +1017,14 @@
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="${forThumb ? 200 : 1200}" height="${forThumb ? 200 : 1200}"><g fill="none" stroke="${LINE_COLOR}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round">${page.body}</g></svg>`;
   }
   const pageUrl = (page, thumb) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(pageSvg(page, thumb));
-  function pageBoxFor(w, h) { const pad = Math.min(w, h) * 0.05, s = Math.min(w, h) - pad * 2; return { x: (w - s) / 2, y: (h - s) / 2, s }; }
+  // The page square sits in the part of the frame the button column doesn't cover, so no part of a picture hides under it.
+  function pageBoxFor(w, h) {
+    let right = 0;
+    try { const rail = document.querySelector('.side-actions'), fr = frame.getBoundingClientRect(), r = rail?.getBoundingClientRect();
+      if (r && r.width && r.left > fr.left + fr.width / 2 && r.left < fr.right) right = Math.max(0, fr.right - r.left + 4); } catch (_) {}
+    const aw = Math.max(w * .6, w - right), pad = Math.min(aw, h) * 0.04, s = Math.min(aw, h) - pad * 2;
+    return { x: (aw - s) / 2, y: (h - s) / 2, s };
+  }
 
   async function setPage(id) {
     let page = id ? findPage(id) : null;
@@ -1004,6 +1043,7 @@
     const job = ++lineJob;
     return new Promise(resolve => {
       const img = new Image();
+      if (page.hosted) img.crossOrigin = 'anonymous'; // read its pixels to find the areas to fill
       img.onload = () => {
         if (job !== lineJob) return resolve();
         const dpr = state.dpr || 1, b = state.pageBox;
@@ -1131,7 +1171,7 @@
       total += r.count; if (painted) done += r.count;
       if (r.count >= all * 0.02) { big++; if (painted) bigDone++; }
     }
-    if (total && done / total >= 0.88 && bigDone >= Math.min(3, big) && bigDone / big >= 0.8) { state.completedShown = true; earnSticker(); cheer('You did it!'); celebrate(22); playSound('magic'); haptic([20, 40, 20]); }
+    if (total && done / total >= 0.88 && bigDone >= Math.min(3, big) && bigDone / big >= 0.8) { state.completedShown = true; earnSticker(); document.getElementById('saveButton')?.classList.add('is-ready'); cheer('You did it!'); celebrate(22); playSound('magic'); haptic([20, 40, 20]); }
   }
 
   // ---- Sticker book ------------------
@@ -1187,13 +1227,13 @@
 
   const escapeText = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function renderPages() {
-    document.getElementById('pageCats').innerHTML = PAGE_CATS.filter(([id]) => id === 'all' || id === 'little' || id === 'learn' || (id === 'mine' ? PAGES_MINE.length : PAGES.some(p => !p.hidden && p.cat === id)))
+    document.getElementById('pageCats').innerHTML = PAGE_CATS.filter(([id]) => id === 'all' || id === 'little' || id === 'learn' || (id === 'new' && PAGES.some(p => p.fresh)) || (id === 'mine' ? PAGES_MINE.length : PAGES.some(p => !p.hidden && p.cat === id)))
       .map(([id, icon, name]) => `<button type="button" class="page-cat" data-cat="${id}" aria-pressed="${id === pageCat}" aria-label="${name}"><span aria-hidden="true">${icon}</span><small>${name}</small></button>`).join('');
     const q = pageQuery.trim().toLowerCase();
     const ALL = [...PAGES_MINE, ...PAGES];
-    const inCat = p => pageCat === 'all' || (pageCat === 'little' ? p.level === 1 : pageCat === 'learn' ? !!p.learn || !!animalFor(p) : p.cat === pageCat);
+    const inCat = p => pageCat === 'all' || (pageCat === 'new' ? !!p.fresh : pageCat === 'little' ? p.level === 1 : pageCat === 'learn' ? !!p.learn || !!animalFor(p) : p.cat === pageCat);
     const list = ALL.filter(p => !p.hidden && inCat(p) && (!q || p.title.toLowerCase().includes(q) || p.cat.includes(q)));
-    const blank = pageCat === 'all' && !q ? `<button type="button" class="page-card page-blank" data-page=""><span class="page-thumb"><span>+</span></span><b>Blank page</b><small>Draw anything</small></button>` : '';
+    const blank = pageCat === 'all' && !q ? `<button type="button" class="page-card page-blank" data-page=""><span class="page-thumb"><span>+</span></span><b>Blank page</b><small>Draw anything</small></button><label class="page-card page-make" for="makePageInput"><span class="page-thumb"><span>📷</span></span><b>Make my own</b><small>From a photo</small></label>` : '';
     document.getElementById('pageCount').textContent = list.length ? `${list.length} pages` : 'No pages match';
     document.getElementById('pageGrid').innerHTML = blank + list.map(p => `<button type="button" class="page-card" data-page="${p.id}"><span class="page-thumb"><img src="${p.mine ? p.src : p.remote ? remoteThumb(p) : pageUrl(p, true)}" alt="" loading="lazy" decoding="async" width="200" height="200"></span><b>${escapeText(p.title)}</b><small class="level-${p.level}" aria-label="${['Easy','Medium','Detailed'][p.level - 1]}">${'●'.repeat(p.level)}${'○'.repeat(3 - p.level)}</small></button>`).join('');
   }
@@ -1212,7 +1252,7 @@
   function bindPages() {
     document.getElementById('pagesButton')?.addEventListener('click', () => openPages());
     document.getElementById('surpriseButton').addEventListener('click', () => {
-      const pool = PAGES.filter(p => !p.hidden).filter(p => pageCat === 'all' || (pageCat === 'little' ? p.level === 1 : p.cat === pageCat));
+      const pool = PAGES.filter(p => !p.hidden).filter(p => pageCat === 'all' || (pageCat === 'new' ? !!p.fresh : pageCat === 'little' ? p.level === 1 : p.cat === pageCat));
       const pick = pool[Math.floor(Math.random() * pool.length)]; if (pick) openPage(pick.id);
     });
     document.getElementById('pageSearch').addEventListener('input', e => { pageQuery = e.target.value; renderPages(); });
@@ -1422,13 +1462,13 @@
     const input = event.currentTarget, file = input.files?.[0]; input.value = '';
     if (!file) return;
     try {
-      showToast('📷 …');
+      showToast('📷 ✨');
       const art = toLineArt(await readImage(file));
       if (!art) { showToast('📷 ✕'); return; }
       const page = { id: 'my-' + Date.now(), title: 'My page', createdAt: Date.now(), src: art.src, ar: art.ar };
       await myPagesTx('readwrite', st => st.put(page));
       await loadMyPages();
-      closePanel('parentPanel');
+      closePanel('parentPanel'); closePanel('pagesPanel');
       await openPage(page.id);
       cheer('Your page is ready to color!');
     } catch (_) { showToast('📷 ✕'); }
@@ -1438,6 +1478,7 @@
   }
   function bindMyPages() {
     document.getElementById('importPageInput')?.addEventListener('change', importPage);
+    document.getElementById('makePageInput')?.addEventListener('change', importPage); // the big card in the page picker
     document.getElementById('clearMyPagesButton')?.addEventListener('click', clearMyPages);
     loadMyPages();
   }
