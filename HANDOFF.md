@@ -95,6 +95,10 @@ An interactive mascot in the bottom-left corner of the canvas (`#buddy`, about 6
 - Owner: still black on Android and no voice after 5.7. Removed `desynchronized: true` from the drawing canvas context (known to render black on many Android GPUs). `resetOnce()` (flag `iro-reset-58`) runs once per device: drops a saved `backgroundId`, turns sound and voice on, and forgets the picture to reopen (`iro-current-id`), so the app opens on a fresh white page. Pictures stay in the gallery.
 - Tested in Chromium (Android UA, service worker controlling, seeded with talk/sound off + night + an old current id): prefs reset to talk/sound on, background white, the voice clip played to its end (0.77 s) through the SW range path. Not yet confirmed on the owner's Android phone.
 
+## 3g. Voice clips were silent (Dec 12) — the real reason Iro never talked
+- 376 of the 397 MP3s in `voice/` were digital silence (−91 dB mean) and 12 more were barely audible, though the source WAVs were fine (−5 dB peaks). The app played them correctly, so there was nothing to hear. All 397 were re-encoded from the WAVs (`ffmpeg -ac 1 -ar 24000 -c:a libmp3lame -b:a 48k`) and every one measured (max volume above −20 dB). Commit e8e3e86. `voice.js` and `tools/voice/manifest.mjs` now point jsDelivr at that commit, and `VOICE_CACHE` is `iro-voice-v2`, so phones drop the silent copies.
+- **Check loudness after any voice regeneration:** `ffmpeg -i clip.mp3 -af volumedetect -f null -` should show max_volume above −20 dB. "It played" in a browser test proves nothing about whether it can be heard.
+
 ## 4. Coloring page streaming (important)
 
 Pages are not stored in Iro. The Worker route `/oc/(thumb|art)/<id>` fetches from Openclipart (`/image/200px/<id>` for thumbs, `/download/<id>` for SVG art, `/image/800px/<id>` if the SVG is huge), then caches at Cloudflare's edge for 30 days. Only IDs in `library.js` are allowed (it's not an open proxy).
