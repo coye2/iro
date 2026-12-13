@@ -120,6 +120,12 @@ An interactive mascot in the bottom-left corner of the canvas (`#buddy`, about 6
 - **App feel:** no long-press "Save image / Open in new tab" (CSS touch-callout none + a document-level `contextmenu` preventDefault, except in inputs), no image dragging or text selection.
 - Tested (Chromium, Android UA): a 1600×2100 downloaded-style page with a border touching the edge keeps all lines; a 3 px gap doesn't leak; the Saved tab shows 2 added pages after a reload; library dino and iPhone regression tests still pass.
 
+## 3k. Iro 6.3 (Dec 12): smarter paint bucket
+- `computeRegions(alpha, W, H, grow)`: areas found with lines thickened by `grow`, grown back to the real lines. Tiny shapes swallowed by the thickening come back as their own areas (specks smaller than about 1.2 css px stay part of the line). `under` maps each line pixel within about 2.2×grow of an area to the nearest area, and fills and brush masks paint `labels==L || under==L`, so color slides under soft line edges with no white rim.
+- `pickRegion`: on a line, takes the nearest area, preferring the smallest at that distance and a real shape over the paper. **Fat fingers:** an unpainted small shape (at least (1.6·dpr)² px and under 0.4% of the page) within 4 css px of the tap wins over the big area the tap landed in.
+- **Leak repair:** if a tap's area leaks to the paper around the picture, `strongRegions()` (made once per page, grow about 4.5·dpr) is tried at the tap, and its real shape is filled.
+- Tested on a hard page (Chromium, dpr 2.6): 7 px eyes and a 3 px dot fill alone, a tap just outside an eye fills the eye, a square with a 26 px break fills only its inside, and the face fills around the eyes. 81% of soft line edges beside paint have paint under them. The busiest library page (dpr 3) is ready in about 1.5 s including download, and a tap takes about 80 ms.
+
 ## 4. Coloring page streaming (important)
 
 Pages are not stored in Iro. The Worker route `/oc/(thumb|art)/<id>` fetches from Openclipart (`/image/200px/<id>` for thumbs, `/download/<id>` for SVG art, `/image/800px/<id>` if the SVG is huge), then caches at Cloudflare's edge for 30 days. Only IDs in `library.js` are allowed (it's not an open proxy).

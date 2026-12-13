@@ -1095,63 +1095,125 @@
       return { sx, sy, sw: Math.min(sw, nw - sx), sh: Math.min(sh, nh - sy), ar: sw / sh };
     } catch (_) { return { sx: 0, sy: 0, sw: nw, sh: nh, ar: nw / nh }; }
   }
-  function buildRegions() {
-    const W = lineCanvas.width, H = lineCanvas.height; if (!W || !H) return;
-    const alpha = lineCtx.getImageData(0,0,W,H).data, n = W * H;
-    const labels = new Int32Array(n); // 0 = line, >0 = area
-    // Smart lines: areas are found with the lines made a little thicker, so a tiny gap in a drawing doesn't let paint
-    // leak into the next area. Afterwards each area grows back up to the real line, so nothing is left white.
-    const wall = new Uint8Array(n); for (let i = 0; i < n; i++) wall[i] = alpha[i * 4 + 3] >= 128 ? 1 : 0;
-    const grow = Math.max(1, Math.round(1.6 * (state.dpr || 1))), thick = dilate(wall, W, H, grow);
+  // Areas for the paint bucket and for keeping brushes inside the lines.
+  // - lines are thickened a little first, so a small gap in a drawing doesn't let paint leak;
+  // - each area then grows back to the real line, so nothing is left white;
+  // - tiny shapes the thickening swallowed (eyes, buttons, small petals) come back as their own areas;
+  // - every line pixel remembers the nearest area ("under"), so paint also goes under the soft edge of the line
+  //   and no white rim shows, even on the smallest shapes.
+  function computeRegions(alpha, W, H, grow) {
+    const n = W * H, labels = new Int32Array(n), wall = new Uint8Array(n);
+    for (let i = 0; i < n; i++) wall[i] = alpha[i * 4 + 3] >= 128 ? 1 : 0;
+    const thick = dilate(wall, W, H, grow);
     for (let i = 0; i < n; i++) if (thick[i]) labels[i] = -1;
-    const info = [null]; let next = 1; const stack = [];
-    for (let start = 0; start < n; start++) {
-      if (labels[start] !== 0) continue;
-      const L = next++; let count = 0, x0 = W, y0 = H, x1 = 0, y1 = 0; stack.push(start); labels[start] = L;
+    const info = [null], stack = [];
+    const flood = (start, L, ok) => {
+      let count = 0, x0 = W, y0 = H, x1 = 0, y1 = 0; stack.push(start); labels[start] = L;
       while (stack.length) {
         const i = stack.pop(), x = i % W, y = (i - x) / W; count++;
         if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
-        if (x > 0 && labels[i - 1] === 0) { labels[i - 1] = L; stack.push(i - 1); }
-        if (x < W - 1 && labels[i + 1] === 0) { labels[i + 1] = L; stack.push(i + 1); }
-        if (y > 0 && labels[i - W] === 0) { labels[i - W] = L; stack.push(i - W); }
-        if (y < H - 1 && labels[i + W] === 0) { labels[i + W] = L; stack.push(i + W); }
+        if (x > 0 && ok(i - 1)) { labels[i - 1] = L; stack.push(i - 1); }
+        if (x < W - 1 && ok(i + 1)) { labels[i + 1] = L; stack.push(i + 1); }
+        if (y > 0 && ok(i - W)) { labels[i - W] = L; stack.push(i - W); }
+        if (y < H - 1 && ok(i + W)) { labels[i + W] = L; stack.push(i + W); }
       }
       info.push({ count, x0, y0, x1, y1, seed: start, edge: x0 === 0 || y0 === 0 || x1 === W - 1 || y1 === H - 1 });
+    };
+    for (let s = 0; s < n; s++) if (labels[s] === 0) flood(s, info.length, j => labels[j] === 0);
+    // grow back over the thickened band, never through a real line
+    let front = [];
+    for (let i = 0; i < n; i++) if (labels[i] > 0) { const x = i % W; if ((x > 0 && labels[i - 1] < 0) || (x < W - 1 && labels[i + 1] < 0) || (i >= W && labels[i - W] < 0) || (i < n - W && labels[i + W] < 0)) front.push(i); }
+    for (let step = 0; step <= grow + 1 && front.length; step++) {
+      const nx = [];
+      for (const i of front) { const L = labels[i], x = i % W;
+        for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i >= W ? i - W : -1, i < n - W ? i + W : -1]) if (j >= 0 && labels[j] < 0 && !wall[j]) { labels[j] = L; nx.push(j); } }
+      front = nx;
     }
-    { // grow each area back over the thickened band (not over real line pixels), one ring at a time
-      let front = []; for (let i = 0; i < n; i++) if (labels[i] > 0) { const x = i % W; if ((x > 0 && labels[i - 1] < 0) || (x < W - 1 && labels[i + 1] < 0) || (i >= W && labels[i - W] < 0) || (i < n - W && labels[i + W] < 0)) front.push(i); }
-      for (let step = 0; step <= grow + 1 && front.length; step++) {
-        const nextFront = [];
-        for (const i of front) { const L = labels[i], x = i % W;
-          for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i >= W ? i - W : -1, i < n - W ? i + W : -1]) if (j >= 0 && labels[j] < 0 && !wall[j]) { labels[j] = L; nextFront.push(j); } }
-        front = nextFront;
-      }
-      for (const r of info) if (r) { r.count = 0; r.x0 = W; r.y0 = H; r.x1 = 0; r.y1 = 0; }
-      for (let i = 0; i < n; i++) { const L = labels[i]; if (L > 0) { const r = info[L], x = i % W, y = (i - x) / W; r.count++; if (x < r.x0) r.x0 = x; if (x > r.x1) r.x1 = x; if (y < r.y0) r.y0 = y; if (y > r.y1) r.y1 = y; } }
+    // tiny shapes swallowed by the thickening: their own areas again (specks of a few pixels are left to the line)
+    const minTiny = Math.max(3, Math.round((1.2 * (W / Math.max(1, lineCanvas.clientWidth || W))) ** 2)); // a real little shape, not a speck between line edges
+    for (let s = 0; s < n; s++) if (labels[s] < 0 && !wall[s]) {
+      const L = info.length; flood(s, L, j => labels[j] < 0 && !wall[j]);
+      if (info[L].count < minTiny) { info[L].count = 0; info[L].tiny = true; }
     }
     for (let i = 0; i < n; i++) if (labels[i] < 0) labels[i] = 0;
-    const box = state.pageBox, dpr = state.dpr || 1, minArea = (box.s * dpr) ** 2 * 0.0008;
-    state.regions = { W, H, labels, info, colorable: info.map((r, L) => L && !r.edge && r.count >= minArea ? L : 0).filter(Boolean) };
+    for (let L = 1; L < info.length; L++) if (info[L].tiny) info[L].dead = true;
+    // recount areas after growing (bounding boxes and sizes)
+    for (const r of info) if (r && !r.dead) { r.count = 0; r.x0 = W; r.y0 = H; r.x1 = 0; r.y1 = 0; }
+    for (let i = 0; i < n; i++) { const L = labels[i]; if (L > 0) { const r = info[L]; if (r.dead) { labels[i] = 0; continue; } const x = i % W, y = (i - x) / W; r.count++; if (x < r.x0) r.x0 = x; if (x > r.x1) r.x1 = x; if (y < r.y0) r.y0 = y; if (y > r.y1) r.y1 = y; } }
+    // under: nearest area for every line pixel within a few pixels (paint slides under the line's soft edge)
+    const under = new Int32Array(n), reach = Math.max(2, Math.round(grow * 2.2));
+    front = []; for (let i = 0; i < n; i++) if (labels[i] > 0) { under[i] = labels[i]; const x = i % W; if ((x > 0 && !labels[i - 1]) || (x < W - 1 && !labels[i + 1]) || (i >= W && !labels[i - W]) || (i < n - W && !labels[i + W])) front.push(i); }
+    for (let step = 0; step < reach && front.length; step++) {
+      const nx = [];
+      for (const i of front) { const L = under[i], x = i % W;
+        for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i >= W ? i - W : -1, i < n - W ? i + W : -1]) if (j >= 0 && !under[j] && wall[j]) { under[j] = L; nx.push(j); } }
+      front = nx;
+    }
+    for (let i = 0; i < n; i++) if (under[i]) { const r = info[under[i]], x = i % W, y = (i - x) / W; if (x < r.x0) r.x0 = x; if (x > r.x1) r.x1 = x; if (y < r.y0) r.y0 = y; if (y > r.y1) r.y1 = y; }
+    return { W, H, labels, under, info, grow };
+  }
+  function buildRegions() {
+    const W = lineCanvas.width, H = lineCanvas.height; if (!W || !H) return;
+    const alpha = lineCtx.getImageData(0,0,W,H).data, dpr = state.dpr || 1;
+    const R = computeRegions(alpha, W, H, Math.max(1, Math.round(1.6 * dpr)));
+    const box = state.pageBox, minArea = (box.s * dpr) ** 2 * 0.0008;
+    R.colorable = R.info.map((r, L) => L && r && !r.dead && !r.edge && r.count >= minArea ? L : 0).filter(Boolean);
+    R.alpha = alpha; R.strong = null; // stronger gap closing, made only if a tap needs it
+    state.regions = R;
+  }
+  // When a tap's area leaks out to the paper around the picture (a bigger break in a line), look again with the
+  // lines closed harder and use the area that is really there.
+  function strongRegions() {
+    const R = state.regions; if (!R) return null;
+    if (!R.strong) R.strong = computeRegions(R.alpha, R.W, R.H, Math.max(3, Math.round(4.5 * (state.dpr || 1))));
+    return R.strong;
   }
 
   if (location.hostname === 'localhost') window.__iroRegions = () => state.regions && state.regions.colorable.map(L => { const r = state.regions.info[L], d = state.dpr || 1; return [r.count, Math.round(r.x0 / d), Math.round(r.y0 / d)]; });
-  function labelAt(point) {
-    const R = state.regions; if (!R) return 0;
+  // Which area a tap means. On a line (common with small shapes and fingers), look around and take the nearest
+  // area, preferring the smallest one at that distance (a tiny eye beats the big face around it) and never the
+  // paper around the picture when a real shape is just as close.
+  function pickRegion(R, point) {
+    if (!R) return 0;
     const dpr = state.dpr || 1, px = Math.floor(point.x * dpr), py = Math.floor(point.y * dpr);
-    const at = (x, y) => (x < 0 || y < 0 || x >= R.W || y >= R.H) ? 0 : R.labels[y * R.W + x];
-    let L = at(px, py); if (L) return L;
-    for (let r = 1; r <= Math.ceil(10 * dpr); r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
-      if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; L = at(px + dx, py + dy); if (L) return L;
+    const at = (x, y) => { if (x < 0 || y < 0 || x >= R.W || y >= R.H) return 0; const L = R.labels[y * R.W + x]; return L && !R.info[L].dead ? L : 0; };
+    let L = at(px, py);
+    // Fat fingers: a small shape that isn't painted yet, right next to the tap, is almost always what a child meant.
+    if (L && R === state.regions) {
+      const page = R.info.reduce((n, r) => n + (r && !r.dead && !r.edge ? r.count : 0), 0) || 1, near = Math.ceil(4 * dpr);
+      let tiny = 0, tinyD = 1e9;
+      for (let dy = -near; dy <= near; dy++) for (let dx = -near; dx <= near; dx++) {
+        const c = at(px + dx, py + dy), d2 = dx * dx + dy * dy; if (!c || c === L || d2 > near * near) continue;
+        const r = R.info[c]; if (r.edge || r.count < (1.6 * dpr) ** 2 || r.count > page * .004 || r.count >= R.info[L].count * .25 || d2 >= tinyD) continue;
+        const sx = r.seed % R.W, sy = (r.seed - sx) / R.W; if (ctx.getImageData(sx, sy, 1, 1).data[3] > 20) continue; // already colored
+        tiny = c; tinyD = d2;
+      }
+      if (tiny) return tiny;
+    }
+    if (L) return L;
+    for (let r = 1; r <= Math.ceil(12 * dpr); r++) {
+      let best = 0;
+      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const c = at(px + dx, py + dy); if (!c) continue;
+        if (!best) best = c;
+        else { const a1 = R.info[best], a2 = R.info[c]; if ((a1.edge && !a2.edge) || (a1.edge === a2.edge && a2.count < a1.count)) best = c; }
+      }
+      if (best) return best;
     }
     return 0;
   }
+  function labelAt(point) { return pickRegion(state.regions, point); }
+
 
   function fillRegion(point, hex) {
-    const R = state.regions, L = labelAt(point); if (!L) return;
-    if (R.info[L].edge) { if (!state.replaying) showToast('👆 🐱'); return; } // the space around the picture stays clear
+    let R = state.regions, L = labelAt(point); if (!L) return;
+    if (R.info[L].edge) { // leaked to the paper around the picture: a line has a break. Close lines harder and retry.
+      const S = strongRegions(), L2 = S ? pickRegion(S, point) : 0;
+      if (L2 && !S.info[L2].edge) { R = S; L = L2; } else { if (!state.replaying) showToast('👆 🐱'); return; } // the paper around the picture stays clear
+    }
     const r = R.info[L], w = r.x1 - r.x0 + 1, h = r.y1 - r.y0 + 1;
     const img = ctx.getImageData(r.x0, r.y0, w, h), d = img.data, c = hexToRgba(hex), paint = fillPainter([c[0], c[1], c[2]], r);
-    for (let y = 0; y < h; y++) { const row = (r.y0 + y) * R.W + r.x0; for (let x = 0; x < w; x++) if (R.labels[row + x] === L) { const k = (y * w + x) * 4, col = paint(r.x0 + x, r.y0 + y); d[k] = col[0]; d[k + 1] = col[1]; d[k + 2] = col[2]; d[k + 3] = 255; } }
+    for (let y = 0; y < h; y++) { const row = (r.y0 + y) * R.W + r.x0; for (let x = 0; x < w; x++) if (R.labels[row + x] === L || R.under[row + x] === L) { const k = (y * w + x) * 4, col = paint(r.x0 + x, r.y0 + y); d[k] = col[0]; d[k + 1] = col[1]; d[k + 2] = col[2]; d[k + 3] = 255; } }
     ctx.putImageData(img, r.x0, r.y0);
     if (!state.replaying) { setTimeout(checkCompletion, 30); gameFilled(L, hex); if (!game) buddyMood('nod'); }
   }
@@ -1165,7 +1227,7 @@
     [maskCanvas, beforeCanvas, scratchCanvas].forEach(c => { if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } });
     maskCtx.clearRect(0,0,W,H);
     const r = R.info[L], w = r.x1 - r.x0 + 1, h = r.y1 - r.y0 + 1, m = maskCtx.createImageData(w, h);
-    for (let y = 0; y < h; y++) { const row = (r.y0 + y) * W + r.x0; for (let x = 0; x < w; x++) if (R.labels[row + x] === L) m.data[(y * w + x) * 4 + 3] = 255; }
+    for (let y = 0; y < h; y++) { const row = (r.y0 + y) * W + r.x0; for (let x = 0; x < w; x++) if (R.labels[row + x] === L || R.under[row + x] === L) m.data[(y * w + x) * 4 + 3] = 255; }
     maskCtx.putImageData(m, r.x0, r.y0);
     beforeCtx.clearRect(0,0,W,H); beforeCtx.drawImage(canvas, 0, 0);
     clip = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity, all: state.symmetry && state.symmetry !== 'none' };
