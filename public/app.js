@@ -310,6 +310,7 @@
     canvas.addEventListener('pointerleave', hideBrushBubble);
     canvas.addEventListener('contextmenu', event => event.preventDefault());
     // App, not web page: long-press on any picture, icon or sticker never opens "Save image / Open in new tab".
+    ['gesturestart', 'gesturechange'].forEach(t => document.addEventListener(t, e => e.preventDefault()));
     document.addEventListener('contextmenu', e => { if (!e.target.closest('input, textarea, [contenteditable]')) e.preventDefault(); });
     document.addEventListener('dragstart', e => { if (e.target.closest('img, a, svg')) e.preventDefault(); });
 
@@ -1026,7 +1027,7 @@
     let right = 0;
     try { const rail = document.querySelector('.side-actions'), fr = frame.getBoundingClientRect(), r = rail?.getBoundingClientRect();
       if (r && r.width && r.left > fr.left + fr.width / 2 && r.left < fr.right) right = Math.max(0, fr.right - r.left + 4); } catch (_) {}
-    const aw = Math.max(w * .6, w - right), pad = Math.min(aw, h) * 0.03, fw = aw - pad * 2, fh = h - pad * 2;
+    const aw = Math.max(w * .6, w - right), fw = aw * .84, fh = h * .84; // a comfortable border: big, never zoomed in edge to edge
     const crop = cropCache.get(state.pageId), ar = crop ? crop.ar : (findPage(state.pageId)?.mine || findPage(state.pageId)?.remote ? (findPage(state.pageId).ar || 1) : 1);
     // The box is the square the page is fitted into; sized so the page itself is as big as the free space allows.
     const s = ar >= 1 ? Math.min(fw, fh * ar) : Math.min(fh, fw / ar);
@@ -1089,7 +1090,7 @@
       const d = x.getImageData(0, 0, w, h).data; let x0 = w, y0 = h, x1 = -1, y1 = -1;
       for (let y = 0; y < h; y++) for (let xx = 0; xx < w; xx++) { const i = (y * w + xx) * 4; if (d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11 < 200) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
       if (x1 < x0) throw 0;
-      const m = Math.round(Math.max(x1 - x0, y1 - y0) * .025) + 1;
+      const m = Math.round(Math.max(x1 - x0, y1 - y0) * .06) + 1;
       x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(w - 1, x1 + m); y1 = Math.min(h - 1, y1 + m);
       const sx = x0 / k, sy = y0 / k, sw = (x1 - x0 + 1) / k, sh = (y1 - y0 + 1) / k;
       return { sx, sy, sw: Math.min(sw, nw - sx), sh: Math.min(sh, nh - sy), ar: sw / sh };
@@ -1101,71 +1102,137 @@
   // - tiny shapes the thickening swallowed (eyes, buttons, small petals) come back as their own areas;
   // - every line pixel remembers the nearest area ("under"), so paint also goes under the soft edge of the line
   //   and no white rim shows, even on the smallest shapes.
-  function computeRegions(alpha, W, H, grow) {
-    const n = W * H, labels = new Int32Array(n), wall = new Uint8Array(n);
-    for (let i = 0; i < n; i++) wall[i] = alpha[i * 4 + 3] >= 128 ? 1 : 0;
-    const thick = dilate(wall, W, H, grow);
+  // Gap closing, the way GIMP's line-art fill does it (Fourey, Tschumperlé & Revoy 2018): thin the lines to a
+  // 1-pixel skeleton, find where a line just stops (an end point), and if another line lies a short way ahead in
+  // the direction it was going, close the gap with an invisible segment. Fills then stop at the gap the way a child
+  // expects, even on drawings whose lines don't quite meet.
+  function closeGaps(wall, W, H, dpr, maxGapCss) {
+    const f = Math.max(1, Math.round(dpr)), w = Math.ceil(W / f), h = Math.ceil(H / f), n = w * h, sk = new Uint8Array(n);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (wall[y * W + x]) sk[((y / f) | 0) * w + ((x / f) | 0)] = 1;
+    // Zhang-Suen thinning
+    const nb = i => { const x = i % w; return [i - w, x < w - 1 ? i - w + 1 : -1, x < w - 1 ? i + 1 : -1, x < w - 1 ? i + w + 1 : -1, i + w, x > 0 ? i + w - 1 : -1, x > 0 ? i - 1 : -1, x > 0 ? i - w - 1 : -1].map(j => j >= 0 && j < n ? sk[j] : 0); };
+    for (let iter = 0, changed = true; changed && iter < 40; iter++) { changed = false;
+      for (const pass of [0, 1]) { const del = [];
+        for (let i = w; i < n - w; i++) { if (!sk[i]) continue; const p = nb(i), B = p.reduce((a, v) => a + v, 0); if (B < 2 || B > 6) continue;
+          let A = 0; for (let k = 0; k < 8; k++) if (!p[k] && p[(k + 1) % 8]) A++; if (A !== 1) continue;
+          if (pass === 0 ? (p[0] * p[2] * p[4] || p[2] * p[4] * p[6]) : (p[0] * p[2] * p[6] || p[0] * p[4] * p[6])) continue; del.push(i); }
+        for (const i of del) sk[i] = 0; if (del.length) changed = true; } }
+    const N8 = i => { const x = i % w, out = []; for (const [dx, dy] of [[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]]) { const xx = x + dx, j = i + dy * w + dx; if (xx >= 0 && xx < w && j >= 0 && j < n && sk[j]) out.push(j); } return out; };
+    const R = Math.max(4, Math.round(maxGapCss * f / f)), seen = new Int32Array(n), segs = [];
+    let stamp = 0;
+    for (let e = w; e < n - w; e++) {
+      if (!sk[e] || N8(e).length !== 1) continue;
+      // walk back along the line to learn its direction, and mark nearby line as "same stroke"
+      stamp++; const q = [e]; seen[e] = stamp; let back = e, walked = 0;
+      for (let qi = 0; qi < q.length && qi < R * 6; qi++) { for (const j of N8(q[qi])) if (seen[j] !== stamp) { seen[j] = stamp; q.push(j); } }
+      { let cur = e, prev = -1; for (let k = 0; k < 8; k++) { const nx = N8(cur).filter(j => j !== prev); if (!nx.length) break; prev = cur; cur = nx[0]; walked++; } back = cur; }
+      if (walked < 3) continue; // a dot or tiny tick, not a line end
+      if (q.length < R * 2.5 && q.length < R * 6) continue; // a short separate stroke (hatching, fur, texture): never closed, so it can't box off white cells
+      const ex = e % w, ey = (e - ex) / w, dx0 = ex - back % w, dy0 = ey - ((back - back % w) / w), dl = Math.hypot(dx0, dy0) || 1, ux = dx0 / dl, uy = dy0 / dl;
+      let best = -1, bestScore = 1e9;
+      for (let yy = Math.max(0, ey - R); yy <= Math.min(h - 1, ey + R); yy++) for (let xx = Math.max(0, ex - R); xx <= Math.min(w - 1, ex + R); xx++) {
+        const j = yy * w + xx; if (!sk[j] || seen[j] === stamp) continue;
+        const vx = xx - ex, vy = yy - ey, d = Math.hypot(vx, vy); if (d > R || d < 1) continue;
+        const cos = (vx * ux + vy * uy) / d; if (cos < .35) continue; // only ahead of the line, not behind or sideways
+        const score = d * (2 - cos) * (N8(j).length === 1 ? .8 : 1); // a facing line end is the best match
+        if (score < bestScore) { bestScore = score; best = j; }
+      }
+      if (best >= 0) segs.push([ex, ey, best % w, (best - best % w) / w]);
+    }
+    if (!segs.length) return null;
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d', { willReadFrequently: true });
+    x.strokeStyle = '#000'; x.lineCap = 'round'; x.lineWidth = Math.max(2, 1.6 * dpr);
+    x.beginPath(); for (const [x0, y0, x1, y1] of segs) { x.moveTo((x0 + .5) * f, (y0 + .5) * f); x.lineTo((x1 + .5) * f, (y1 + .5) * f); } x.stroke();
+    const d = x.getImageData(0, 0, W, H).data, out = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) out[i] = d[i * 4 + 3] > 60 ? 1 : 0;
+    return out;
+  }
+
+  // Areas for the paint bucket and for keeping brushes inside the lines.
+  // - lines (plus closed gaps) are thickened a little, so hairline gaps don't leak;
+  // - each area then grows back over every free pixel it can reach, so thin parts (tails, legs, star points)
+  //   stay part of their shape instead of becoming white leftovers;
+  // - shapes the thickening swallowed come back as their own areas;
+  // - specks (hatching, texture dots) that sit inside one shape join it, so a fill covers the whole spot;
+  // - every line pixel remembers the nearest area ("under"), so paint goes under soft line edges: no white rim.
+  function computeRegions(wall0, W, H, grow, dpr, closed) {
+    const n = W * H, labels = new Int32Array(n);
+    const wall = wall0, thick = dilate(wall, W, H, grow);
     for (let i = 0; i < n; i++) if (thick[i]) labels[i] = -1;
     const info = [null], stack = [];
     const flood = (start, L, ok) => {
-      let count = 0, x0 = W, y0 = H, x1 = 0, y1 = 0; stack.push(start); labels[start] = L;
+      let count = 0; stack.push(start); labels[start] = L;
       while (stack.length) {
-        const i = stack.pop(), x = i % W, y = (i - x) / W; count++;
-        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        const i = stack.pop(), x = i % W; count++;
         if (x > 0 && ok(i - 1)) { labels[i - 1] = L; stack.push(i - 1); }
         if (x < W - 1 && ok(i + 1)) { labels[i + 1] = L; stack.push(i + 1); }
-        if (y > 0 && ok(i - W)) { labels[i - W] = L; stack.push(i - W); }
-        if (y < H - 1 && ok(i + W)) { labels[i + W] = L; stack.push(i + W); }
+        if (i >= W && ok(i - W)) { labels[i - W] = L; stack.push(i - W); }
+        if (i < n - W && ok(i + W)) { labels[i + W] = L; stack.push(i + W); }
       }
-      info.push({ count, x0, y0, x1, y1, seed: start, edge: x0 === 0 || y0 === 0 || x1 === W - 1 || y1 === H - 1 });
+      info.push({ count, seed: start });
     };
     for (let s = 0; s < n; s++) if (labels[s] === 0) flood(s, info.length, j => labels[j] === 0);
-    // grow back over the thickened band, never through a real line
-    let front = [];
-    for (let i = 0; i < n; i++) if (labels[i] > 0) { const x = i % W; if ((x > 0 && labels[i - 1] < 0) || (x < W - 1 && labels[i + 1] < 0) || (i >= W && labels[i - W] < 0) || (i < n - W && labels[i + W] < 0)) front.push(i); }
-    for (let step = 0; step <= grow + 1 && front.length; step++) {
-      const nx = [];
-      for (const i of front) { const L = labels[i], x = i % W;
-        for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i >= W ? i - W : -1, i < n - W ? i + W : -1]) if (j >= 0 && labels[j] < 0 && !wall[j]) { labels[j] = L; nx.push(j); } }
-      front = nx;
-    }
-    // tiny shapes swallowed by the thickening: their own areas again (specks of a few pixels are left to the line)
-    const minTiny = Math.max(3, Math.round((1.2 * (W / Math.max(1, lineCanvas.clientWidth || W))) ** 2)); // a real little shape, not a speck between line edges
-    for (let s = 0; s < n; s++) if (labels[s] < 0 && !wall[s]) {
-      const L = info.length; flood(s, L, j => labels[j] < 0 && !wall[j]);
-      if (info[L].count < minTiny) { info[L].count = 0; info[L].tiny = true; }
-    }
+    const growInto = (ok) => { // multi-source growth, ring by ring, through pixels ok() allows
+      let front = [];
+      for (let i = 0; i < n; i++) if (labels[i] > 0) { const x = i % W; if ((x > 0 && ok(i - 1)) || (x < W - 1 && ok(i + 1)) || (i >= W && ok(i - W)) || (i < n - W && ok(i + W))) front.push(i); }
+      while (front.length) { const nx = [];
+        for (const i of front) { const L = labels[i], x = i % W;
+          for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i >= W ? i - W : -1, i < n - W ? i + W : -1]) if (j >= 0 && ok(j)) { labels[j] = L; nx.push(j); } }
+        front = nx; }
+    };
+    growInto(j => labels[j] < 0 && !wall[j]);
+    const speck = Math.max(4, Math.round((1.2 * dpr) ** 2));
+    for (let s = 0; s < n; s++) if (labels[s] < 0 && !wall[s]) flood(s, info.length, j => labels[j] < 0 && !wall[j]);
     for (let i = 0; i < n; i++) if (labels[i] < 0) labels[i] = 0;
-    for (let L = 1; L < info.length; L++) if (info[L].tiny) info[L].dead = true;
-    // recount areas after growing (bounding boxes and sizes)
-    for (const r of info) if (r && !r.dead) { r.count = 0; r.x0 = W; r.y0 = H; r.x1 = 0; r.y1 = 0; }
-    for (let i = 0; i < n; i++) { const L = labels[i]; if (L > 0) { const r = info[L]; if (r.dead) { labels[i] = 0; continue; } const x = i % W, y = (i - x) / W; r.count++; if (x < r.x0) r.x0 = x; if (x > r.x1) r.x1 = x; if (y < r.y0) r.y0 = y; if (y > r.y1) r.y1 = y; } }
-    // under: nearest area for every line pixel within a few pixels (paint slides under the line's soft edge)
-    const under = new Int32Array(n), reach = Math.max(2, Math.round(grow * 2.2));
-    front = []; for (let i = 0; i < n; i++) if (labels[i] > 0) { under[i] = labels[i]; const x = i % W; if ((x > 0 && !labels[i - 1]) || (x < W - 1 && !labels[i + 1]) || (i >= W && !labels[i - W]) || (i < n - W && !labels[i + W])) front.push(i); }
-    for (let step = 0; step < reach && front.length; step++) {
-      const nx = [];
+    // under-line ownership and which areas meet across a line
+    const under = new Int32Array(n), reach = Math.max(3, Math.round(grow * 2.5)), meets = new Map();
+    let front = []; for (let i = 0; i < n; i++) if (labels[i] > 0) { under[i] = labels[i]; const x = i % W; if ((x > 0 && !labels[i - 1]) || (x < W - 1 && !labels[i + 1]) || (i >= W && !labels[i - W]) || (i < n - W && !labels[i + W])) front.push(i); }
+    const viaGap = new Map(); // areas that touch only because a gap was closed between them
+    const meet = (a, b, j) => { if (a === b) return; if (closed && closed[j]) for (const [p, q] of [[a, b], [b, a]]) { const m = viaGap.get(p) || viaGap.set(p, new Map()).get(p); m.set(q, (m.get(q) || 0) + 1); } for (const [p, q] of [[a, b], [b, a]]) { const m = meets.get(p) || meets.set(p, new Map()).get(p); m.set(q, (m.get(q) || 0) + 1); } };
+    for (let step = 0; step < reach * 2 && front.length; step++) { const nx = [];
       for (const i of front) { const L = under[i], x = i % W;
-        for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i >= W ? i - W : -1, i < n - W ? i + W : -1]) if (j >= 0 && !under[j] && wall[j]) { under[j] = L; nx.push(j); } }
-      front = nx;
-    }
-    for (let i = 0; i < n; i++) if (under[i]) { const r = info[under[i]], x = i % W, y = (i - x) / W; if (x < r.x0) r.x0 = x; if (x > r.x1) r.x1 = x; if (y < r.y0) r.y0 = y; if (y > r.y1) r.y1 = y; }
-    return { W, H, labels, under, info, grow };
+        for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i >= W ? i - W : -1, i < n - W ? i + W : -1]) { if (j < 0 || !wall[j]) continue;
+          if (!under[j]) { if (step < reach) { under[j] = L; nx.push(j); } else under[j] = -L; } else if (Math.abs(under[j]) !== L) meet(L, Math.abs(under[j]), j); } }
+      front = nx; }
+    for (let i = 0; i < n; i++) if (under[i] < 0) under[i] = 0;
+    // sizes and bounding boxes
+    const box = () => { for (const r of info) if (r) { r.count = 0; r.x0 = W; r.y0 = H; r.x1 = 0; r.y1 = 0; }
+      for (let i = 0; i < n; i++) { const L = labels[i] || under[i]; if (!L) continue; const r = info[L], x = i % W, y = (i - x) / W; if (labels[i]) r.count++; if (x < r.x0) r.x0 = x; if (x > r.x1) r.x1 = x; if (y < r.y0) r.y0 = y; if (y > r.y1) r.y1 = y; }
+      for (const r of info) if (r) r.edge = r.x0 === 0 || r.y0 === 0 || r.x1 === W - 1 || r.y1 === H - 1; };
+    box();
+    // specks inside a single shape join that shape
+    const alias = new Int32Array(info.length); for (let L = 0; L < info.length; L++) alias[L] = L;
+    for (let L = 1; L < info.length; L++) { const r = info[L], m = meets.get(L);
+      if (r.count && r.count < speck * 4 && !r.edge && m && m.size === 1) { const [to] = m.keys(); if (!info[to].edge || r.count < speck) alias[L] = to; }
+      else if (r.count && m && m.size >= 2 && !r.edge && r.count < (5 * dpr) ** 2) { // a pocket pinched off where lines meet (thin points):
+        let best = 0; // join the smallest neighbouring area that surrounds it
+        for (const o of m.keys()) { const q = info[o]; if (q.x0 <= r.x0 && q.y0 <= r.y0 && q.x1 >= r.x1 && q.y1 >= r.y1 && q.count > r.count * 4 && (!best || q.count < info[best].count)) best = o; }
+        if (best) alias[L] = best; } }
+    // a sliver a closed gap cut off from a much bigger area (like the tip of a thin star point) goes back to it
+    const sliver = (8 * dpr) ** 2;
+    for (let L = 1; L < info.length; L++) { if (alias[L] !== L) continue; const r = info[L], g = viaGap.get(L); if (!g || !r.count || r.count > sliver) continue;
+      let best = 0, most = 0; for (const [o, c] of g) if (c > most && info[o].count > r.count * 30) { most = c; best = o; } if (best) alias[L] = best; }
+    for (let L = 1; L < info.length; L++) { let t = alias[L], guard = 0; while (alias[t] !== t && guard++ < 50) t = alias[t]; alias[L] = t; }
+    let merged = false; for (let L = 1; L < info.length; L++) if (alias[L] !== L) { merged = true; info[L].dead = true; }
+    if (merged) { for (let i = 0; i < n; i++) { if (labels[i]) labels[i] = alias[labels[i]]; if (under[i]) under[i] = alias[under[i]]; } box(); }
+    return { W, H, labels, under, info, grow, wall };
   }
   function buildRegions() {
     const W = lineCanvas.width, H = lineCanvas.height; if (!W || !H) return;
-    const alpha = lineCtx.getImageData(0,0,W,H).data, dpr = state.dpr || 1;
-    const R = computeRegions(alpha, W, H, Math.max(1, Math.round(1.6 * dpr)));
-    const box = state.pageBox, minArea = (box.s * dpr) ** 2 * 0.0008;
+    const alpha = lineCtx.getImageData(0,0,W,H).data, dpr = state.dpr || 1, n = W * H, box = state.pageBox;
+    const wall = new Uint8Array(n); for (let i = 0; i < n; i++) wall[i] = alpha[i * 4 + 3] >= 70 ? 1 : 0; // faint line edges count, so sharp points have no pin-holes
+    let closed = null; try { closed = closeGaps(wall, W, H, dpr, Math.max(6, Math.min(26, box.s * .045))); } catch (_) {}
+    if (closed) for (let i = 0; i < n; i++) if (closed[i]) wall[i] = 1;
+    const R = computeRegions(wall, W, H, Math.max(1, Math.round(1.2 * dpr)), dpr, closed);
+    const minArea = (box.s * dpr) ** 2 * 0.0008;
     R.colorable = R.info.map((r, L) => L && r && !r.dead && !r.edge && r.count >= minArea ? L : 0).filter(Boolean);
-    R.alpha = alpha; R.strong = null; // stronger gap closing, made only if a tap needs it
+    R.strong = null; // stronger gap closing, made only if a tap needs it
     state.regions = R;
   }
   // When a tap's area leaks out to the paper around the picture (a bigger break in a line), look again with the
   // lines closed harder and use the area that is really there.
   function strongRegions() {
     const R = state.regions; if (!R) return null;
-    if (!R.strong) R.strong = computeRegions(R.alpha, R.W, R.H, Math.max(3, Math.round(4.5 * (state.dpr || 1))));
+    if (!R.strong) R.strong = computeRegions(R.wall, R.W, R.H, Math.max(3, Math.round(4.5 * (state.dpr || 1))), state.dpr || 1);
     return R.strong;
   }
 
