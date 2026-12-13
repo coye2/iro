@@ -133,6 +133,12 @@ An interactive mascot in the bottom-left corner of the canvas (`#buddy`, about 6
 - Pages get a comfortable border (84% of the free area, 6% trim margin) instead of edge-to-edge zoom. Pinch-zoom gestures are blocked on iPhone.
 - Tests: `/tmp/gappy-page.png`-style page (outline with two 7 px breaks, thin star, hatched circle): fills stay in, the star fills to every point, and the gaps between hatches fill. The earlier hard page, library dino, speed (busy page ready in about 0.4 s cached, tap about 70 ms) and iPhone tests all pass.
 
+## 3m. Iro 6.5 (Dec 12): no more white blotches from gap closing
+- Owner: the bucket left white blotches. On real sketch-style pages (e.g. "Dinosaur sideview"), 6.4's gap closer joined every shading stroke's loose end to the next stroke, cutting open body into straight-edged pieces. Now `closeGaps` only closes at the end of a **long unbranched line** (junction found with the crossing-number test within `1.5·R` = a shading or fur spur, skipped). Reach is the full R only between two **facing line ends**, at most `.45·R` onto the side of another line, in a cone of cos ≥ .55.
+- Cells walled in by a single area merge up to `max(4·speck, (3.5·dpr)²)` px (dense hatching), so eyes stay separate.
+- `outlineWalls()`: where a page's texture strokes are much thinner than its outlines (distance transform; core radius 0.62 × the 90th percentile), `outlineRegions()` gives whole outlined shapes. A bucket tap also paints the still-white pixels of that shape, and brushes are clipped to it. It does nothing when all lines are alike. It's computed in the background 350 ms after a page opens.
+- Checked by eye on real library pages: Dinosaur sideview (head, neck and body in one tap, no straight cuts), Baby stegosaurus, Dalmatian, Baby T-rex. The synthetic gap, hard and iPhone tests pass, and a tap takes about 70 ms.
+
 ## 4. Coloring page streaming (important)
 
 Pages are not stored in Iro. The Worker route `/oc/(thumb|art)/<id>` fetches from Openclipart (`/image/200px/<id>` for thumbs, `/download/<id>` for SVG art, `/image/800px/<id>` if the SVG is huge), then caches at Cloudflare's edge for 30 days. Only IDs in `library.js` are allowed (it's not an open proxy).

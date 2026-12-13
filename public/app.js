@@ -1125,16 +1125,29 @@
       // walk back along the line to learn its direction, and mark nearby line as "same stroke"
       stamp++; const q = [e]; seen[e] = stamp; let back = e, walked = 0;
       for (let qi = 0; qi < q.length && qi < R * 6; qi++) { for (const j of N8(q[qi])) if (seen[j] !== stamp) { seen[j] = stamp; q.push(j); } }
-      { let cur = e, prev = -1; for (let k = 0; k < 8; k++) { const nx = N8(cur).filter(j => j !== prev); if (!nx.length) break; prev = cur; cur = nx[0]; walked++; } back = cur; }
+      // Walk back along the line: the direction comes from the first steps, and the walk tells a real line end
+      // (a long, unbranched line that just stops) from a shading/fur stroke (a short spur off a junction).
+      let branch = 0, branched = false;
+      { const cross = i => { const p = nb(i); let A = 0; for (let k = 0; k < 8; k++) if (!p[k] && p[(k + 1) % 8]) A++; return A; }; // line pieces leaving a pixel
+        const walk = new Set([e]); let cur = e;
+        for (let k = 0; k < R * 2; k++) { const next = N8(cur).filter(j => !walk.has(j)); if (!next.length) break;
+          if (k > 1 && cross(cur) >= 3) { branched = true; break; } // a junction
+          let pick = next[0]; for (const j of next) if (Math.abs(j - cur) === 1 || Math.abs(j - cur) === w) { pick = j; break; } // follow the line, not a corner
+          for (const j of next) walk.add(j); cur = pick; branch++; if (k === 7) back = cur; }
+        if (branch < 8) back = cur; }
+      walked = branch;
       if (walked < 3) continue; // a dot or tiny tick, not a line end
+      if (branched && branch < R * 1.5) continue; // a short spur off another line (shading, fur, scales): not a gap
       if (q.length < R * 2.5 && q.length < R * 6) continue; // a short separate stroke (hatching, fur, texture): never closed, so it can't box off white cells
       const ex = e % w, ey = (e - ex) / w, dx0 = ex - back % w, dy0 = ey - ((back - back % w) / w), dl = Math.hypot(dx0, dy0) || 1, ux = dx0 / dl, uy = dy0 / dl;
       let best = -1, bestScore = 1e9;
       for (let yy = Math.max(0, ey - R); yy <= Math.min(h - 1, ey + R); yy++) for (let xx = Math.max(0, ex - R); xx <= Math.min(w - 1, ex + R); xx++) {
         const j = yy * w + xx; if (!sk[j] || seen[j] === stamp) continue;
         const vx = xx - ex, vy = yy - ey, d = Math.hypot(vx, vy); if (d > R || d < 1) continue;
-        const cos = (vx * ux + vy * uy) / d; if (cos < .35) continue; // only ahead of the line, not behind or sideways
-        const score = d * (2 - cos) * (N8(j).length === 1 ? .8 : 1); // a facing line end is the best match
+        const cos = (vx * ux + vy * uy) / d; if (cos < .55) continue; // only ahead of the line, not behind or sideways
+        const isEnd = N8(j).length === 1;
+        if (!isEnd && d > R * .45) continue; // a line end may join the side of another line only across a very short gap
+        const score = d * (2 - cos) * (isEnd ? .8 : 1); // a facing line end is the best match
         if (score < bestScore) { bestScore = score; best = j; }
       }
       if (best >= 0) segs.push([ex, ey, best % w, (best - best % w) / w]);
@@ -1202,7 +1215,7 @@
     // specks inside a single shape join that shape
     const alias = new Int32Array(info.length); for (let L = 0; L < info.length; L++) alias[L] = L;
     for (let L = 1; L < info.length; L++) { const r = info[L], m = meets.get(L);
-      if (r.count && r.count < speck * 4 && !r.edge && m && m.size === 1) { const [to] = m.keys(); if (!info[to].edge || r.count < speck) alias[L] = to; }
+      if (r.count && r.count < Math.max(speck * 4, (3.5 * dpr) ** 2) && !r.edge && m && m.size === 1) { const [to] = m.keys(); if (!info[to].edge || r.count < speck) alias[L] = to; }
       else if (r.count && m && m.size >= 2 && !r.edge && r.count < (5 * dpr) ** 2) { // a pocket pinched off where lines meet (thin points):
         let best = 0; // join the smallest neighbouring area that surrounds it
         for (const o of m.keys()) { const q = info[o]; if (q.x0 <= r.x0 && q.y0 <= r.y0 && q.x1 >= r.x1 && q.y1 >= r.y1 && q.count > r.count * 4 && (!best || q.count < info[best].count)) best = o; }
@@ -1216,6 +1229,26 @@
     if (merged) { for (let i = 0; i < n; i++) { if (labels[i]) labels[i] = alias[labels[i]]; if (under[i]) under[i] = alias[under[i]]; } box(); }
     return { W, H, labels, under, info, grow, wall };
   }
+  // Outline lines vs. texture lines. Sketch-style pages (fur, scales, shading strokes) cut a shape into many little
+  // pieces; a child tapping the dinosaur expects the whole dinosaur. Lines are measured (how far each line pixel is
+  // from paper); the page's thick lines are its outlines, and strokes much thinner than them are texture.
+  function outlineWalls(wall, W, H) {
+    const n = W * H, d = new Uint16Array(n);
+    for (let i = 0; i < n; i++) d[i] = wall[i] ? 9999 : 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (!d[i]) continue; let v = d[i];
+      if (x > 0) v = Math.min(v, d[i - 1] + 3); if (y > 0) { v = Math.min(v, d[i - W] + 3); if (x > 0) v = Math.min(v, d[i - W - 1] + 4); if (x < W - 1) v = Math.min(v, d[i - W + 1] + 4); } d[i] = v; }
+    for (let y = H - 1; y >= 0; y--) for (let x = W - 1; x >= 0; x--) { const i = y * W + x; if (!d[i]) continue; let v = d[i];
+      if (x < W - 1) v = Math.min(v, d[i + 1] + 3); if (y < H - 1) { v = Math.min(v, d[i + W] + 3); if (x < W - 1) v = Math.min(v, d[i + W + 1] + 4); if (x > 0) v = Math.min(v, d[i + W - 1] + 4); } d[i] = v; }
+    const hist = new Uint32Array(64); let total = 0;
+    for (let i = 0; i < n; i++) if (d[i]) { hist[Math.min(63, (d[i] / 3) | 0)]++; total++; }
+    if (!total) return null;
+    let acc = 0, p90 = 1; for (let k = 0; k < 64; k++) { acc += hist[k]; if (acc >= total * .9) { p90 = k; break; } }
+    const t = Math.max(2, Math.round(p90 * .62)); // core radius an outline has and a texture stroke doesn't
+    const core = new Uint8Array(n); let cores = 0; for (let i = 0; i < n; i++) if (d[i] >= t * 3) { core[i] = 1; cores++; }
+    const grown = dilate(core, W, H, t + 1), major = new Uint8Array(n); let kept = 0;
+    for (let i = 0; i < n; i++) if (wall[i] && grown[i]) { major[i] = 1; kept++; }
+    return kept < total * .97 ? major : null; // all lines alike: nothing to do
+  }
   function buildRegions() {
     const W = lineCanvas.width, H = lineCanvas.height; if (!W || !H) return;
     const alpha = lineCtx.getImageData(0,0,W,H).data, dpr = state.dpr || 1, n = W * H, box = state.pageBox;
@@ -1225,11 +1258,18 @@
     const R = computeRegions(wall, W, H, Math.max(1, Math.round(1.2 * dpr)), dpr, closed);
     const minArea = (box.s * dpr) ** 2 * 0.0008;
     R.colorable = R.info.map((r, L) => L && r && !r.dead && !r.edge && r.count >= minArea ? L : 0).filter(Boolean);
-    R.strong = null; // stronger gap closing, made only if a tap needs it
+    R.strong = null; R.outline = undefined; // made only if a tap needs them
     state.regions = R;
+    setTimeout(() => { if (state.regions === R) outlineRegions(); }, 350); // ready before the first tap
   }
   // When a tap's area leaks out to the paper around the picture (a bigger break in a line), look again with the
   // lines closed harder and use the area that is really there.
+  function outlineRegions() {
+    const R = state.regions; if (!R) return null;
+    if (R.outline === undefined) { R.outline = null;
+      try { const major = outlineWalls(R.wall, R.W, R.H); if (major) R.outline = computeRegions(major, R.W, R.H, R.grow, state.dpr || 1); } catch (_) {} }
+    return R.outline;
+  }
   function strongRegions() {
     const R = state.regions; if (!R) return null;
     if (!R.strong) R.strong = computeRegions(R.wall, R.W, R.H, Math.max(3, Math.round(4.5 * (state.dpr || 1))), state.dpr || 1);
@@ -1278,9 +1318,12 @@
       const S = strongRegions(), L2 = S ? pickRegion(S, point) : 0;
       if (L2 && !S.info[L2].edge) { R = S; L = L2; } else { if (!state.replaying) showToast('👆 🐱'); return; } // the paper around the picture stays clear
     }
-    const r = R.info[L], w = r.x1 - r.x0 + 1, h = r.y1 - r.y0 + 1;
+    // The whole shape the outline encloses: also paint its still-white pieces (between texture strokes).
+    const O = R === state.regions ? outlineRegions() : null, M = O ? pickRegion(O, point) : 0, useM = M && !O.info[M].edge && O.info[M].count < R.info[L].count * 400;
+    const r0 = R.info[L], rm = useM ? O.info[M] : r0;
+    const r = { x0: Math.min(r0.x0, rm.x0), y0: Math.min(r0.y0, rm.y0), x1: Math.max(r0.x1, rm.x1), y1: Math.max(r0.y1, rm.y1) }, w = r.x1 - r.x0 + 1, h = r.y1 - r.y0 + 1;
     const img = ctx.getImageData(r.x0, r.y0, w, h), d = img.data, c = hexToRgba(hex), paint = fillPainter([c[0], c[1], c[2]], r);
-    for (let y = 0; y < h; y++) { const row = (r.y0 + y) * R.W + r.x0; for (let x = 0; x < w; x++) if (R.labels[row + x] === L || R.under[row + x] === L) { const k = (y * w + x) * 4, col = paint(r.x0 + x, r.y0 + y); d[k] = col[0]; d[k + 1] = col[1]; d[k + 2] = col[2]; d[k + 3] = 255; } }
+    for (let y = 0; y < h; y++) { const row = (r.y0 + y) * R.W + r.x0; for (let x = 0; x < w; x++) if (R.labels[row + x] === L || R.under[row + x] === L || (useM && (O.labels[row + x] === M || O.under[row + x] === M) && d[(y * w + x) * 4 + 3] === 0)) { const k = (y * w + x) * 4, col = paint(r.x0 + x, r.y0 + y); d[k] = col[0]; d[k + 1] = col[1]; d[k + 2] = col[2]; d[k + 3] = 255; } }
     ctx.putImageData(img, r.x0, r.y0);
     if (!state.replaying) { setTimeout(checkCompletion, 30); gameFilled(L, hex); if (!game) buddyMood('nod'); }
   }
@@ -1293,8 +1336,11 @@
     const W = R.W, H = R.H;
     [maskCanvas, beforeCanvas, scratchCanvas].forEach(c => { if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } });
     maskCtx.clearRect(0,0,W,H);
-    const r = R.info[L], w = r.x1 - r.x0 + 1, h = r.y1 - r.y0 + 1, m = maskCtx.createImageData(w, h);
-    for (let y = 0; y < h; y++) { const row = (r.y0 + y) * W + r.x0; for (let x = 0; x < w; x++) if (R.labels[row + x] === L || R.under[row + x] === L) m.data[(y * w + x) * 4 + 3] = 255; }
+    // brushes stay inside the whole outlined shape, not just one piece between texture strokes
+    const O = outlineRegions(), M = O ? pickRegion(O, point) : 0, useM = M && !O.info[M].edge && O.info[M].count < R.info[L].count * 400;
+    const r = useM ? { x0: Math.min(R.info[L].x0, O.info[M].x0), y0: Math.min(R.info[L].y0, O.info[M].y0), x1: Math.max(R.info[L].x1, O.info[M].x1), y1: Math.max(R.info[L].y1, O.info[M].y1) } : R.info[L];
+    const w = r.x1 - r.x0 + 1, h = r.y1 - r.y0 + 1, m = maskCtx.createImageData(w, h);
+    for (let y = 0; y < h; y++) { const row = (r.y0 + y) * W + r.x0; for (let x = 0; x < w; x++) if (R.labels[row + x] === L || R.under[row + x] === L || (useM && (O.labels[row + x] === M || O.under[row + x] === M))) m.data[(y * w + x) * 4 + 3] = 255; }
     maskCtx.putImageData(m, r.x0, r.y0);
     beforeCtx.clearRect(0,0,W,H); beforeCtx.drawImage(canvas, 0, 0);
     clip = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity, all: state.symmetry && state.symmetry !== 'none' };
